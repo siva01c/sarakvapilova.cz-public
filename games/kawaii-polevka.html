@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kawaii Polévková Kuchyňka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FFF7EE;
+    --peach:#FFE3D3;
+    --pink:#FFC2D1;
+    --mint:#BFEAD8;
+    --lavender:#D9C9F0;
+    --apricot:#FFB37B;
+    --brown:#5B4636;
+    --brown-soft:#8A6F5C;
+    --pot-dark:#4A3B32;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Nunito',sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, #FFEFE0 0%, transparent 40%),
+      radial-gradient(circle at 85% 90%, #FFDCEA 0%, transparent 45%),
+      linear-gradient(160deg, var(--cream) 0%, var(--peach) 100%);
+    color:var(--brown);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px 14px 60px;
+    overflow-x:hidden;
+  }
+
+  /* floating background bubbles */
+  .bg-bubble{
+    position:fixed;
+    border-radius:50%;
+    opacity:0.35;
+    pointer-events:none;
+    animation:float 9s ease-in-out infinite;
+    z-index:0;
+  }
+  @keyframes float{
+    0%,100%{transform:translateY(0px);}
+    50%{transform:translateY(-22px);}
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:10px;
+    z-index:1;
+  }
+  h1{
+    font-family:'Baloo 2',cursive;
+    font-size:clamp(28px,6vw,42px);
+    margin:6px 0 2px;
+    color:var(--brown);
+    text-shadow: 2px 2px 0 #fff, 4px 4px 0 var(--pink);
+  }
+  .subtitle{
+    font-weight:700;
+    color:var(--brown-soft);
+    font-size:14px;
+    letter-spacing:0.4px;
+  }
+
+  .scoreboard{
+    position:relative;
+    display:flex;
+    gap:10px;
+    margin:12px 0 18px;
+    z-index:1;
+  }
+  .score-pill{
+    background:#fff;
+    border:3px solid var(--pink);
+    border-radius:999px;
+    padding:8px 18px;
+    font-family:'Baloo 2',cursive;
+    font-weight:700;
+    font-size:15px;
+    box-shadow:0 4px 0 rgba(0,0,0,0.06);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .score-pill.streak{border-color:var(--mint);}
+
+  main{
+    width:100%;
+    max-width:640px;
+    z-index:1;
+  }
+
+  /* Customer card */
+  .customer-card{
+    background:#fff;
+    border-radius:28px;
+    padding:22px 20px 18px;
+    text-align:center;
+    box-shadow:0 10px 0 rgba(0,0,0,0.05), 0 10px 30px rgba(90,60,40,0.08);
+    position:relative;
+    margin-bottom:18px;
+  }
+  .customer-emoji{
+    font-size:74px;
+    display:inline-block;
+    animation:bob 3s ease-in-out infinite;
+    filter:drop-shadow(0 6px 6px rgba(0,0,0,0.08));
+  }
+  @keyframes bob{
+    0%,100%{transform:translateY(0) rotate(-2deg);}
+    50%{transform:translateY(-8px) rotate(2deg);}
+  }
+  .customer-name{
+    font-family:'Baloo 2',cursive;
+    font-size:20px;
+    font-weight:700;
+    margin-top:4px;
+  }
+  .speech-bubble{
+    margin:10px auto 0;
+    max-width:340px;
+    background:var(--cream);
+    border:2px solid var(--peach);
+    border-radius:18px;
+    padding:10px 16px;
+    font-weight:700;
+    font-size:14.5px;
+    color:var(--brown-soft);
+    position:relative;
+  }
+  .wish-row{
+    margin-top:12px;
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .wish-chip{
+    background:var(--mint);
+    border-radius:999px;
+    padding:5px 12px;
+    font-size:13px;
+    font-weight:800;
+    color:#2c5949;
+    opacity:0;
+    transition:opacity .3s;
+  }
+  .wish-chip.revealed{opacity:1;}
+  .hint-toggle{
+    margin-top:10px;
+    background:none;
+    border:2px dashed var(--apricot);
+    color:var(--apricot);
+    font-weight:800;
+    font-size:12px;
+    padding:5px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    font-family:'Nunito',sans-serif;
+  }
+
+  /* Pot area */
+  .pot-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    margin-bottom:20px;
+  }
+  .pot-stage{
+    position:relative;
+    width:220px;
+    height:170px;
+  }
+  .steam{
+    position:absolute;
+    left:50%;
+    top:-6px;
+    transform:translateX(-50%);
+    font-size:26px;
+    opacity:0;
+    display:flex;
+    gap:6px;
+  }
+  .steam span{
+    display:inline-block;
+    animation:steamUp 2.6s ease-in infinite;
+    opacity:0;
+  }
+  .steam span:nth-child(2){animation-delay:0.6s;}
+  .steam span:nth-child(3){animation-delay:1.2s;}
+  @keyframes steamUp{
+    0%{opacity:0; transform:translateY(10px) scale(0.8);}
+    30%{opacity:0.85;}
+    100%{opacity:0; transform:translateY(-38px) scale(1.2);}
+  }
+  .steam.active{opacity:1;}
+
+  .pot-body{
+    position:absolute;
+    bottom:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:200px;
+    height:130px;
+    background:linear-gradient(180deg, #6b564a 0%, var(--pot-dark) 100%);
+    border-radius:20px 20px 40px 40px;
+    box-shadow:inset 0 -10px 20px rgba(0,0,0,0.3), 0 8px 0 rgba(0,0,0,0.08);
+  }
+  .pot-rim{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:224px;
+    height:34px;
+    background:linear-gradient(180deg,#8a7160,#5f4a3d);
+    border-radius:50%;
+    box-shadow:0 4px 0 rgba(0,0,0,0.1);
+  }
+  .pot-liquid{
+    position:absolute;
+    top:-4px;
+    left:50%;
+    transform:translateX(-50%);
+    width:190px;
+    height:22px;
+    border-radius:50%;
+    background:radial-gradient(circle,#ffdca0,#f0a94e);
+    opacity:0;
+    transition:opacity .4s, background .4s;
+  }
+  .pot-liquid.filled{opacity:1;}
+  .pot-liquid.cooked{background:radial-gradient(circle,#ffb96b,#d97e2b); animation:simmer 1.2s ease-in-out infinite;}
+  @keyframes simmer{
+    0%,100%{transform:translateX(-50%) scale(1);}
+    50%{transform:translateX(-50%) scale(1.03);}
+  }
+  .handle{
+    position:absolute;
+    top:6px;
+    width:26px;
+    height:20px;
+    border:6px solid #5f4a3d;
+    border-bottom:none;
+    border-radius:12px 12px 0 0;
+  }
+  .handle.left{left:-14px;}
+  .handle.right{right:-14px;}
+
+  .pot-ingredients{
+    position:absolute;
+    top:6px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:2px;
+    font-size:22px;
+    pointer-events:none;
+  }
+  .pot-ingredients span{
+    animation:dropIn .45s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes dropIn{
+    0%{transform:translateY(-60px) scale(0.4) rotate(-20deg); opacity:0;}
+    100%{transform:translateY(0) scale(1) rotate(0deg); opacity:1;}
+  }
+
+  .pot-label{
+    margin-top:10px;
+    font-weight:800;
+    font-size:13px;
+    color:var(--brown-soft);
+    min-height:18px;
+  }
+
+  .pot-buttons{
+    display:flex;
+    gap:10px;
+    margin-top:12px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  button.action{
+    font-family:'Baloo 2',cursive;
+    font-weight:700;
+    font-size:15px;
+    border:none;
+    padding:11px 22px;
+    border-radius:999px;
+    cursor:pointer;
+    color:#fff;
+    box-shadow:0 5px 0 rgba(0,0,0,0.12);
+    transition:transform .12s, box-shadow .12s;
+  }
+  button.action:active{transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,0.12);}
+  button.action:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+  }
+  .btn-cook{background:linear-gradient(180deg,#FFB37B,#F08A3C);}
+  .btn-serve{background:linear-gradient(180deg,#9BD8BC,#5FB88E);}
+  .btn-clear{background:linear-gradient(180deg,#F5A6BB,#E06E8F);}
+  .btn-next{background:linear-gradient(180deg,#B7A6E8,#8A6FD8);}
+
+  /* Ingredient tray */
+  .tray-title{
+    font-family:'Baloo 2',cursive;
+    font-size:17px;
+    font-weight:700;
+    text-align:center;
+    margin:8px 0 10px;
+    color:var(--brown);
+  }
+  .tray{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(78px,1fr));
+    gap:10px;
+    background:#fff;
+    border-radius:24px;
+    padding:16px;
+    box-shadow:0 10px 0 rgba(0,0,0,0.04), 0 10px 26px rgba(90,60,40,0.06);
+  }
+  .ingredient{
+    background:var(--cream);
+    border:2.5px solid transparent;
+    border-radius:16px;
+    padding:10px 4px 8px;
+    text-align:center;
+    cursor:pointer;
+    user-select:none;
+    transition:transform .12s, border-color .12s, background .12s;
+  }
+  .ingredient:hover{transform:translateY(-3px);}
+  .ingredient.selected{
+    border-color:var(--mint);
+    background:#E4F7EE;
+  }
+  .ingredient .emo{font-size:28px; display:block;}
+  .ingredient .lbl{font-size:11px; font-weight:800; color:var(--brown-soft); display:block; margin-top:3px;}
+
+  /* Reaction overlay */
+  .reaction-overlay{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:rgba(90,60,40,0.28);
+    z-index:20;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s;
+  }
+  .reaction-overlay.show{opacity:1; pointer-events:auto;}
+  .reaction-card{
+    background:#fff;
+    border-radius:28px;
+    padding:30px 26px;
+    text-align:center;
+    max-width:300px;
+    box-shadow:0 20px 40px rgba(0,0,0,0.2);
+    transform:scale(0.7);
+    transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .reaction-overlay.show .reaction-card{transform:scale(1);}
+  .reaction-emoji{font-size:70px; animation:pop .5s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes pop{
+    0%{transform:scale(0);}
+    70%{transform:scale(1.2);}
+    100%{transform:scale(1);}
+  }
+  .reaction-title{
+    font-family:'Baloo 2',cursive;
+    font-size:22px;
+    font-weight:800;
+    margin:8px 0 4px;
+  }
+  .reaction-msg{
+    font-weight:700;
+    color:var(--brown-soft);
+    font-size:14px;
+    margin-bottom:16px;
+  }
+  .reaction-points{
+    font-family:'Baloo 2',cursive;
+    font-size:16px;
+    font-weight:800;
+    color:var(--apricot);
+    margin-bottom:14px;
+  }
+
+  .float-heart{
+    position:fixed;
+    font-size:22px;
+    pointer-events:none;
+    animation:floatUp 1.4s ease-out forwards;
+    z-index:25;
+  }
+  @keyframes floatUp{
+    0%{opacity:1; transform:translateY(0) scale(0.8);}
+    100%{opacity:0; transform:translateY(-90px) scale(1.4);}
+  }
+
+  footer{
+    margin-top:24px;
+    font-size:12px;
+    color:var(--brown-soft);
+    opacity:0.7;
+    text-align:center;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="subtitle">🍲 KAWAII KUCHYŇKA 🍲</div>
+  <h1>Polévková párty</h1>
+</header>
+
+<div class="scoreboard">
+  <div class="score-pill">⭐ <span id="scoreVal">0</span> bodů</div>
+  <div class="score-pill streak">🔥 <span id="streakVal">0</span> v řadě</div>
+</div>
+
+<main>
+  <section class="customer-card">
+    <div class="customer-emoji" id="customerEmoji">🐱</div>
+    <div class="customer-name" id="customerName">Kočička Micka</div>
+    <div class="speech-bubble" id="customerSpeech">Mňauu, mám takový hlad! Uvař mi prosím dobrou polévku 🍲</div>
+    <div class="wish-row" id="wishRow"></div>
+    <button class="hint-toggle" id="hintBtn">🔍 Odhalit oblíbené ingredience</button>
+  </section>
+
+  <section class="pot-wrap">
+    <div class="pot-stage">
+      <div class="steam" id="steam"><span>💨</span><span>💨</span><span>💨</span></div>
+      <div class="handle left"></div>
+      <div class="handle right"></div>
+      <div class="pot-rim">
+        <div class="pot-liquid" id="potLiquid"></div>
+        <div class="pot-ingredients" id="potIngredients"></div>
+      </div>
+      <div class="pot-body"></div>
+    </div>
+    <div class="pot-label" id="potLabel">Vyber ingredience z police níže 👇</div>
+    <div class="pot-buttons">
+      <button class="action btn-clear" id="clearBtn">🧹 Vyprázdnit</button>
+      <button class="action btn-cook" id="cookBtn">🔥 Uvařit</button>
+      <button class="action btn-serve" id="serveBtn" disabled>🥣 Podat</button>
+      <button class="action btn-next" id="nextBtn" style="display:none;">➡️ Další hostík</button>
+    </div>
+  </section>
+
+  <div class="tray-title">🥕 Ingredience na policích</div>
+  <section class="tray" id="tray"></section>
+</main>
+
+<footer>Vyber 2–4 ingredience, uvař polévku a zjisti, jestli hostíkovi zachutná 💕</footer>
+
+<div class="reaction-overlay" id="overlay">
+  <div class="reaction-card">
+    <div class="reaction-emoji" id="reactionEmoji">😋</div>
+    <div class="reaction-title" id="reactionTitle">Výborné!</div>
+    <div class="reaction-msg" id="reactionMsg">Chutnalo mi to moc!</div>
+    <div class="reaction-points" id="reactionPoints">+30 bodů</div>
+    <button class="action btn-next" id="overlayNextBtn">➡️ Další hostík</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- Data ----------
+  const INGREDIENTS = [
+    {id:'mrkev',    name:'Mrkev',     emo:'🥕'},
+    {id:'brambora', name:'Brambora',  emo:'🥔'},
+    {id:'houba',    name:'Houbička',  emo:'🍄'},
+    {id:'rajce',    name:'Rajče',     emo:'🍅'},
+    {id:'cibule',   name:'Cibule',    emo:'🧅'},
+    {id:'kukurice', name:'Kukuřice',  emo:'🌽'},
+    {id:'brokolice',name:'Brokolice', emo:'🥦'},
+    {id:'dyne',     name:'Dýně',      emo:'🎃'},
+    {id:'cesnek',   name:'Česnek',    emo:'🧄'},
+    {id:'paprika',  name:'Paprika',   emo:'🫑'},
+    {id:'zeli',     name:'Zelíčko',   emo:'🥬'},
+    {id:'chilli',   name:'Chilli',    emo:'🌶️'},
+    {id:'citron',   name:'Citron',    emo:'🍋'},
+    {id:'med',      name:'Med',       emo:'🍯'}
+  ];
+
+  const ingredientById = Object.fromEntries(INGREDIENTS.map(i=>[i.id,i]));
+
+  const ANIMALS = [
+    {name:'Kočička Micka', emo:'🐱', likes:['rajce','mrkev','med'], dislikes:['chilli','cesnek'],
+     greet:'Mňauu, mám takový hlad! Uvař mi prosím dobrou polévku 🍲'},
+    {name:'Pejsek Bertík', emo:'🐶', likes:['brambora','kukurice','houba'], dislikes:['citron','chilli'],
+     greet:'Haf haf! Voní to tu skvěle, co mi uvaříš? 🐾'},
+    {name:'Zajíček Bertík', emo:'🐰', likes:['mrkev','brokolice','zeli'], dislikes:['med','chilli'],
+     greet:'Prosíím, chci polévku plnou mrkvičky a zeleniny! 🥕'},
+    {name:'Medvídek Máša', emo:'🐻', likes:['med','dyne','brambora'], dislikes:['citron','cesnek'],
+     greet:'Bruum, po zimním spánku mám obrovský hlad na něco sladkého a sytého!'},
+    {name:'Liščička Foxi', emo:'🦊', likes:['chilli','paprika','cesnek'], dislikes:['med','zeli'],
+     greet:'Chci něco pořádně pikantního, ať se zahřeju! 🔥'},
+    {name:'Pandík Pu', emo:'🐼', likes:['brokolice','zeli','houba'], dislikes:['chilli','citron'],
+     greet:'Mám rád zelené věci a klidnou chuť, nic ostrého prosím~'},
+    {name:'Prasátko Rosie', emo:'🐷', likes:['kukurice','brambora','dyne'], dislikes:['cesnek','chilli'],
+     greet:'Chrocho! Chci něco pořádně vydatného a sytého!'},
+    {name:'Křeček Ořech', emo:'🐹', likes:['kukurice','med','mrkev'], dislikes:['paprika','chilli'],
+     greet:'Piip! Miluju sladkou a jemnou chuť, žádné pálení prosím.'},
+    {name:'Koala Kiki', emo:'🐨', likes:['citron','zeli','brokolice'], dislikes:['med','houba'],
+     greet:'Chtěla bych něco svěžího a lehkého, prosím~'},
+    {name:'Žabka Kvakinka', emo:'🐸', likes:['houba','cibule','zeli'], dislikes:['citron','med'],
+     greet:'Kvak kvak! Něco z rybníčkových chutí by bodlo!'}
+  ];
+
+  const HINT_LOCKED = '❓ ???';
+
+  // ---------- State ----------
+  let currentAnimal = null;
+  let potItems = [];
+  let cooked = false;
+  let score = 0;
+  let streak = 0;
+  let hintsRevealed = false;
+  const MAX_ITEMS = 5;
+
+  // ---------- Elements ----------
+  const el = {
+    customerEmoji: document.getElementById('customerEmoji'),
+    customerName: document.getElementById('customerName'),
+    customerSpeech: document.getElementById('customerSpeech'),
+    wishRow: document.getElementById('wishRow'),
+    hintBtn: document.getElementById('hintBtn'),
+    tray: document.getElementById('tray'),
+    potIngredients: document.getElementById('potIngredients'),
+    potLiquid: document.getElementById('potLiquid'),
+    potLabel: document.getElementById('potLabel'),
+    steam: document.getElementById('steam'),
+    cookBtn: document.getElementById('cookBtn'),
+    serveBtn: document.getElementById('serveBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    scoreVal: document.getElementById('scoreVal'),
+    streakVal: document.getElementById('streakVal'),
+    overlay: document.getElementById('overlay'),
+    reactionEmoji: document.getElementById('reactionEmoji'),
+    reactionTitle: document.getElementById('reactionTitle'),
+    reactionMsg: document.getElementById('reactionMsg'),
+    reactionPoints: document.getElementById('reactionPoints'),
+    overlayNextBtn: document.getElementById('overlayNextBtn')
+  };
+
+  // ---------- Background bubbles ----------
+  function spawnBgBubbles(){
+    const colors = ['#FFC2D1','#BFEAD8','#D9C9F0','#FFE3D3'];
+    for(let i=0;i<10;i++){
+      const b = document.createElement('div');
+      b.className='bg-bubble';
+      const size = 30 + Math.random()*70;
+      b.style.width = size+'px';
+      b.style.height = size+'px';
+      b.style.left = Math.random()*100+'vw';
+      b.style.top = Math.random()*100+'vh';
+      b.style.background = colors[i % colors.length];
+      b.style.animationDuration = (7+Math.random()*6)+'s';
+      b.style.animationDelay = (Math.random()*4)+'s';
+      document.body.appendChild(b);
+    }
+  }
+  spawnBgBubbles();
+
+  // ---------- Build tray ----------
+  function buildTray(){
+    el.tray.innerHTML = '';
+    INGREDIENTS.forEach(ing=>{
+      const div = document.createElement('div');
+      div.className = 'ingredient';
+      div.dataset.id = ing.id;
+      div.innerHTML = `<span class="emo">${ing.emo}</span><span class="lbl">${ing.name}</span>`;
+      div.addEventListener('click', ()=>toggleIngredient(ing.id, div));
+      el.tray.appendChild(div);
+    });
+  }
+
+  function toggleIngredient(id, node){
+    if(cooked) return; // can't edit once cooked
+    const idx = potItems.indexOf(id);
+    if(idx>=0){
+      potItems.splice(idx,1);
+      node.classList.remove('selected');
+    } else {
+      if(potItems.length>=MAX_ITEMS){
+        el.potLabel.textContent = `Polévka pojme max ${MAX_ITEMS} ingrediencí! 😅`;
+        return;
+      }
+      potItems.push(id);
+      node.classList.add('selected');
+    }
+    renderPot();
+  }
+
+  function renderPot(){
+    el.potIngredients.innerHTML = '';
+    potItems.forEach(id=>{
+      const span = document.createElement('span');
+      span.textContent = ingredientById[id].emo;
+      el.potIngredients.appendChild(span);
+    });
+    el.potLiquid.classList.toggle('filled', potItems.length>0);
+    el.potLiquid.classList.remove('cooked');
+    el.cookBtn.disabled = potItems.length < 2;
+    el.serveBtn.disabled = true;
+    if(potItems.length===0){
+      el.potLabel.textContent = 'Vyber ingredience z police níže 👇';
+    } else if(potItems.length===1){
+      el.potLabel.textContent = 'Přidej ještě aspoň jednu ingredienci...';
+    } else {
+      el.potLabel.textContent = `V hrnci: ${potItems.length} ingredience — připraveno k vaření!`;
+    }
+  }
+
+  // ---------- Customer ----------
+  function pickAnimal(){
+    return ANIMALS[Math.floor(Math.random()*ANIMALS.length)];
+  }
+
+  function newCustomer(){
+    currentAnimal = pickAnimal();
+    hintsRevealed = false;
+    potItems = [];
+    cooked = false;
+
+    el.customerEmoji.textContent = currentAnimal.emo;
+    el.customerName.textContent = currentAnimal.name;
+    el.customerSpeech.textContent = currentAnimal.greet;
+
+    el.wishRow.innerHTML = '';
+    currentAnimal.likes.forEach(()=>{
+      const chip = document.createElement('div');
+      chip.className = 'wish-chip';
+      chip.textContent = HINT_LOCKED;
+      el.wishRow.appendChild(chip);
+    });
+    el.hintBtn.style.display = 'inline-block';
+    el.hintBtn.textContent = '🔍 Odhalit oblíbené ingredience';
+
+    document.querySelectorAll('.ingredient').forEach(node=>node.classList.remove('selected'));
+    el.steam.classList.remove('active');
+    el.nextBtn.style.display = 'none';
+    renderPot();
+  }
+
+  el.hintBtn.addEventListener('click', ()=>{
+    hintsRevealed = !hintsRevealed;
+    const chips = el.wishRow.querySelectorAll('.wish-chip');
+    currentAnimal.likes.forEach((id,i)=>{
+      chips[i].textContent = hintsRevealed ? `${ingredientById[id].emo} ${ingredientById[id].name}` : HINT_LOCKED;
+      chips[i].classList.toggle('revealed', hintsRevealed);
+    });
+    el.hintBtn.textContent = hintsRevealed ? '🙈 Skrýt nápovědu' : '🔍 Odhalit oblíbené ingredience';
+  });
+
+  // ---------- Cooking ----------
+  el.cookBtn.addEventListener('click', ()=>{
+    if(potItems.length<2) return;
+    cooked = true;
+    el.cookBtn.disabled = true;
+    el.steam.classList.add('active');
+    el.potLiquid.classList.add('cooked');
+    el.potLabel.textContent = 'Polévka bublá a voní nádherně... 🔥';
+    setTimeout(()=>{
+      el.serveBtn.disabled = false;
+      el.potLabel.textContent = 'Polévka je hotová! Podej ji hostíkovi. 🥣';
+    }, 1400);
+  });
+
+  el.clearBtn.addEventListener('click', ()=>{
+    if(cooked) return;
+    potItems = [];
+    document.querySelectorAll('.ingredient').forEach(node=>node.classList.remove('selected'));
+    renderPot();
+  });
+
+  // ---------- Serving & rating ----------
+  function rateSoup(){
+    const likedHit = currentAnimal.likes.filter(id=>potItems.includes(id)).length;
+    const dislikedHit = currentAnimal.dislikes.filter(id=>potItems.includes(id)).length;
+    const likedTotal = currentAnimal.likes.length;
+
+    let tier; // 'great' | 'ok' | 'bad'
+    if(dislikedHit>0 && likedHit===0){
+      tier = 'bad';
+    } else if(dislikedHit>0){
+      tier = 'ok';
+    } else if(likedHit>=2){
+      tier = 'great';
+    } else if(likedHit===1){
+      tier = 'ok';
+    } else {
+      tier = 'bad';
+    }
+    return {tier, likedHit, dislikedHit, likedTotal};
+  }
+
+  const REACTIONS = {
+    great: {
+      emojis:['😻','🤩','😋','💖'],
+      titles:['Naprosto lahodné!','Dokonalá polévka!','To je paráda!'],
+      msgs:['Tohle je přesně to, co jsem chtěl/a! Moc děkuju!','Mňam mňam, snědl/a bych to znovu!','Jsi ten nejlepší kuchař/ka na světě!'],
+      points:30
+    },
+    ok: {
+      emojis:['🙂','😊','😐'],
+      titles:['Docela dobré!','Ujde to!','Nic moc, nic málo.'],
+      msgs:['Chutná to fajn, i když by to šlo vylepšit.','Snědl/a jsem to celé, díky!','Příště zkus víc mých oblíbených věcí.'],
+      points:12
+    },
+    bad: {
+      emojis:['🤢','😖','😭'],
+      titles:['To se moc nepovedlo...','Au, to není ono!','Fuj!'],
+      msgs:['Tohle mi vůbec nechutná...','Myslím, že jsi zapomněl/a na to, co mám rád/a.','Zkusíme to příště lépe, prosím?'],
+      points:0
+    }
+  };
+
+  function pickRandom(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+  el.serveBtn.addEventListener('click', ()=>{
+    if(el.serveBtn.disabled) return;
+    const result = rateSoup();
+    const r = REACTIONS[result.tier];
+    const emo = pickRandom(r.emojis);
+    const title = pickRandom(r.titles);
+    const msg = pickRandom(r.msgs);
+
+    if(result.tier==='great'){ streak++; } else { streak = 0; }
+    score += r.points;
+    el.scoreVal.textContent = score;
+    el.streakVal.textContent = streak;
+
+    el.reactionEmoji.textContent = emo;
+    el.reactionTitle.textContent = title;
+    el.reactionMsg.textContent = msg;
+    el.reactionPoints.textContent = r.points>0 ? `+${r.points} bodů` : '+0 bodů';
+    el.overlay.classList.add('show');
+
+    if(result.tier==='great'){
+      burstHearts();
+    }
+
+    el.serveBtn.disabled = true;
+    el.nextBtn.style.display = 'inline-block';
+  });
+
+  function burstHearts(){
+    const hearts = ['💖','✨','💕','⭐'];
+    for(let i=0;i<10;i++){
+      setTimeout(()=>{
+        const h = document.createElement('div');
+        h.className = 'float-heart';
+        h.textContent = pickRandom(hearts);
+        h.style.left = (40+Math.random()*20)+'vw';
+        h.style.top = (35+Math.random()*20)+'vh';
+        document.body.appendChild(h);
+        setTimeout(()=>h.remove(), 1500);
+      }, i*80);
+    }
+  }
+
+  function goNext(){
+    el.overlay.classList.remove('show');
+    newCustomer();
+  }
+  el.nextBtn.addEventListener('click', goNext);
+  el.overlayNextBtn.addEventListener('click', goNext);
+
+  // ---------- Init ----------
+  buildTray();
+  newCustomer();
+})();
+</script>
+
+</body>
+</html>
