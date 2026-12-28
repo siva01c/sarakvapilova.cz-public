@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Škola — příběh s Lili a Tomem</title>
+<style>
+  :root {
+    --cream: #FAF6EC;
+    --paper: #FFFFFF;
+    --green-deep: #3E6B4F;
+    --green-light: #BFDCC4;
+    --ink: #2B3A2E;
+    --pink: #E8A0B4;
+    --yellow: #F2C14E;
+    --red: #C8553D;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', 'Segoe Print', cursive, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+  }
+  [hidden] { display: none !important; }
+  #game { width: 100%; max-width: 860px; }
+  button { font: inherit; color: var(--ink); cursor: pointer; }
+  .comic { border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); background: var(--paper); }
+
+  /* ---------- HUD ---------- */
+  #hud { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 8px 14px; }
+  #hud h1 { margin: 0; font-size: 1.15em; color: var(--green-deep); }
+  #hud .info { display: flex; gap: 14px; font-weight: 700; flex-wrap: wrap; }
+  #objective { margin: 10px 0; padding: 8px 14px; background: var(--yellow); font-weight: 700; min-height: 2.6em; display: flex; align-items: center; }
+
+  /* ---------- SCÉNA ---------- */
+  #stage { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; padding: 0; }
+  #bg, #bg svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .door {
+    position: absolute; top: 24%; height: 38%; width: 12%; transform: translateX(-50%);
+    background: #B9824F; border: 3px solid var(--ink); border-bottom: none; border-radius: 12px 12px 0 0; padding: 0;
+  }
+  .door::after { content: ''; position: absolute; right: 12%; top: 52%; width: 12%; aspect-ratio: 1; background: var(--yellow); border: 2px solid var(--ink); border-radius: 50%; }
+  .door .label {
+    position: absolute; left: 50%; top: -1.9em; transform: translateX(-50%); white-space: nowrap;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 0 6px; font-size: clamp(.6em, 1.7vw, .9em); font-weight: 700;
+  }
+  .actor {
+    position: absolute; height: 32%; aspect-ratio: 88 / 108; transform: translate(-50%, -100%);
+    background: none; border: none; padding: 0; --t: 0ms;
+    transition: left var(--t) linear, top var(--t) linear;
+  }
+  .actor.adult { height: 40%; }
+  .actor[data-actor="hrac"] { pointer-events: none; }
+  .actor svg, .actor img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .actor img { object-fit: contain; object-position: bottom; }
+  #stage.walking .actor.party svg, #stage.walking .actor.party img,
+  .actor.moving svg, .actor.moving img { animation: bob .28s ease-in-out infinite alternate; }
+  .actor.speaking svg, .actor.speaking img { animation: bob .35s ease-in-out infinite alternate; }
+  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-5%); } }
+  .actor:focus-visible, .door:focus-visible { outline: 4px solid var(--pink); outline-offset: 2px; }
+  .badge {
+    position: absolute; left: 50%; top: -18%; transform: translateX(-50%); font-size: clamp(.9em, 2.6vw, 1.5em);
+    pointer-events: none; line-height: 1;
+  }
+  .door .badge { top: -3.4em; }
+  .badge.mark { animation: hop .5s ease-in-out infinite alternate; }
+  @keyframes hop { from { margin-top: 0; } to { margin-top: -8px; } }
+  #action-btn {
+    position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); z-index: 200;
+    background: var(--pink); border: 3px solid var(--ink); border-radius: 999px; padding: 6px 16px; font-weight: 700; box-shadow: 3px 3px 0 var(--ink);
+  }
+  #toast {
+    position: absolute; left: 50%; top: 4%; transform: translateX(-50%); z-index: 200; max-width: 90%;
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px; font-weight: 700; text-align: center;
+  }
+  #card {
+    position: absolute; inset: 0; z-index: 300; background: rgba(250, 246, 236, .94);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center;
+  }
+  #card h2 { margin: 0; color: var(--green-deep); font-size: clamp(1.1em, 4vw, 1.8em); }
+  #card p { margin: 0; max-width: 34em; font-size: clamp(.85em, 2.4vw, 1.05em); }
+  .main-btn { background: var(--green-deep); color: #fff; border: 3px solid var(--ink); border-radius: 999px; padding: 8px 22px; font-weight: 700; box-shadow: 3px 3px 0 var(--ink); }
+  .main-btn:active, #action-btn:active, .choice:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  #action-btn:active { transform: translate(calc(-50% + 2px), 2px); }
+
+  /* ---------- ROZHOVOR ---------- */
+  #dialog { margin-top: 12px; padding: 12px 14px; }
+  .line { display: flex; gap: 10px; align-items: flex-start; }
+  .line + .line { margin-top: 8px; }
+  .portrait { flex: 0 0 auto; width: 56px; height: 56px; border: 3px solid var(--ink); border-radius: 50%; background: var(--green-light); overflow: hidden; }
+  .portrait svg, .portrait img { width: 100%; height: 100%; display: block; }
+  .portrait img { object-fit: cover; object-position: top; }
+  #mates .portrait { width: 42px; height: 42px; }
+  .who { font-weight: 700; color: var(--green-deep); }
+  .say { margin: 0; }
+  .narrator .say { font-style: italic; }
+  #mates { margin-top: 8px; padding-top: 8px; border-top: 2px dashed var(--green-light); }
+  #task { margin-top: 10px; padding: 10px 12px; background: #2F4F3E; color: #F5F0DC; border: 3px solid var(--ink); border-radius: 12px; }
+  #task-meta { font-size: .8em; opacity: .8; }
+  #task-text { font-size: 1.15em; font-weight: 700; margin: 2px 0 10px; }
+  #choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choice { background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 16px; min-width: 64px; min-height: 44px; font-weight: 700; box-shadow: 3px 3px 0 var(--ink); }
+  .choice:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .choice.wrong { background: #F3D1C8; text-decoration: line-through; }
+  .choice.correct { background: var(--yellow); opacity: 1; }
+  #text-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  #text-answer { font: inherit; font-size: 1.1em; padding: 6px 10px; width: 9em; min-height: 44px; border: 3px solid var(--ink); border-radius: 12px; }
+  #feedback { min-height: 1.4em; margin-top: 8px; font-weight: 700; }
+  #feedback.bad { color: #FFB4A3; }
+  #feedback.good { color: #C9F0B0; }
+  #controls { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  #hint-btn { background: var(--pink); border: 3px solid var(--ink); border-radius: 999px; padding: 6px 16px; font-weight: 700; box-shadow: 3px 3px 0 var(--ink); }
+
+  footer { margin-top: 14px; font-size: .8em; opacity: .75; text-align: center; }
+  footer a { color: var(--green-deep); }
+  @media (prefers-reduced-motion: reduce) { .actor svg, .actor img, .badge.mark { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud" class="comic">
+    <h1>🏫 Škola</h1>
+    <div class="info">
+      <span id="hud-chapter"></span>
+      <span>📍 <span id="hud-place"></span></span>
+      <span>⭐ <span id="hud-stars">0</span></span>
+    </div>
+  </header>
+
+  <div id="objective" class="comic" aria-live="polite"></div>
+
+  <div id="stage" class="comic">
+    <div id="bg"></div>
+    <div id="doors"></div>
+    <div id="actors"></div>
+    <div id="toast" hidden aria-live="polite"></div>
+    <button id="action-btn" type="button" hidden></button>
+    <div id="card" hidden>
+      <h2 id="card-title"></h2>
+      <p id="card-text"></p>
+      <button id="card-btn" class="main-btn" type="button"></button>
+    </div>
+  </div>
+
+  <section id="dialog" class="comic" hidden>
+    <div id="speaker" class="line" aria-live="polite">
+      <div class="portrait" id="speaker-portrait"></div>
+      <div><div class="who" id="speaker-name"></div><p class="say" id="speaker-text"></p></div>
+    </div>
+    <div id="mates" aria-live="polite" hidden></div>
+    <div id="task" hidden>
+      <div id="task-meta"></div>
+      <div id="task-text"></div>
+      <div id="choices"></div>
+      <form id="text-form" autocomplete="off">
+        <input id="text-answer" type="text" maxlength="20" aria-label="Tvoje odpověď" placeholder="Tvoje odpověď">
+        <button class="choice" type="submit">Odpovědět</button>
+      </form>
+      <div id="feedback" aria-live="polite"></div>
+    </div>
+    <div id="controls">
+      <button id="hint-btn" type="button">💡 Poradit se s Lili</button>
+      <button id="next-btn" class="main-btn" type="button">Dál ▸</button>
+    </div>
+  </section>
+</div>
+
+<footer>Chodíš kliknutím, dotykem nebo šipkami. Postup se ukládá jen v tomhle prohlížeči. <a href="../index.html">Zpět na hry</a> · <a href="#" id="reset-link">Začít od začátku</a></footer>
+
+<!-- Obrázky postav: { "lili": "skola/lili.png", "tom": "skola/tom.png", "hrac": "skola/hrac.png" }.
+     Cesta je relativní k téhle stránce. Postava bez obrázku se kreslí v SVG. -->
+<script type="application/json" id="character-images">{}</script>
+
+<!-- Příběh. Kapitola → scény. Scéna: kde se odehraje (misto), kdo úlohu přinese (kdo), kam má hráč jít (cil),
+     úvodní repliky, úloha a závěr. Správnost úlohy vyhodnocuje kód.
+     uloha.tom: "plete" (poradí špatně; tomTip = která špatná odpověď), "pravda" (poradí dobře), "mlci". -->
+<script type="application/json" id="story">
+{"kapitoly":[
+ {"id":"k1","nazev":"Pondělí: první zvonění",
+  "uvod":"Je pondělí ráno. Na chodbě na tebe čekají Lili a Tom. Za chvíli zazvoní!",
+  "konec":"Odpoledne zvoní naposledy. Zítra se ve škole dozvíte velkou novinu.",
+  "sceny":[
+   {"id":"k1s1","misto":"trida","kdo":"ucitelka","cil":"Zvoní! Běžte do třídy za paní učitelkou.",
+    "uvod":[{"kdo":"ucitelka","text":"Dobré ráno, děti. Na rozjezd si dáme násobilku."},{"kdo":"tom","text":"Jé, násobilka… tu já umím skoro celou."}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"Kolik je 7 · 8?","spravne":"56","spatne":["54","48","63"],"napoveda":"7 · 7 je 49. Přidej ještě jednu sedmičku.","tom":"plete","tomTip":"54"},
+    "zaver":[{"kdo":"ucitelka","text":"Pěkně. Teď je přestávka, běžte se proběhnout."}]},
+   {"id":"k1s2","misto":"dvur","kdo":"tom","cil":"Přestávka! Běžte na dvůr, Tom tam má kuličky.",
+    "uvod":[{"kdo":"tom","text":"Koukejte, mám 12 kuliček! Zahrajeme si?"},{"kdo":"lili","text":"Jsme tři. Musíme si je rozdělit spravedlivě."}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"12 kuliček rozdělíme mezi 3 kamarády. Kolik kuliček dostane každý?","spravne":"4","spatne":["3","6","9"],"napoveda":"Dělíme 12 : 3. Kolikrát se trojka vejde do dvanácti?","tom":"mlci"},
+    "zaver":[{"kdo":"tom","text":"Každý čtyři. Tak jdeme hrát!"}]},
+   {"id":"k1s3","misto":"dvur","kdo":"skolnik","cil":"Pan školník na dvoře něco měří. Zeptejte se ho, co potřebuje.",
+    "uvod":[{"kdo":"skolnik","text":"Děti, vy mi poradíte. Stavím plot kolem záhonku."},{"kdo":"skolnik","text":"Záhonek je čtverec a jedna jeho strana měří 5 metrů."}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"Čtverec má stranu 5 metrů. Kolik metrů plotu je potřeba kolem celého záhonku?","spravne":"20","uznat":["20 m","20m","20 metrů"],"spatne":["25","10","15"],"napoveda":"Čtverec má čtyři stejně dlouhé strany. Sečti je všechny.","tom":"plete","tomTip":"25"},
+    "zaver":[{"kdo":"skolnik","text":"Dvacet metrů. Děkuju, jdu to koupit."}]},
+   {"id":"k1s4","misto":"jidelna","kdo":"kucharka","cil":"Zvoní na oběd. Běžte do jídelny.",
+    "uvod":[{"kdo":"kucharka","text":"Dobrý den, děti. Dneska jsou knedlíky s omáčkou."},{"kdo":"kucharka","text":"Každý dostane 4 knedlíky a vy jste tři."}],
+    "uloha":{"predmet":"Matematika","typ":"vyber","zadani":"Tři děti, každé dostane 4 knedlíky. Kolik knedlíků to je dohromady?","spravne":"12","spatne":["7","8","16"],"napoveda":"Třikrát po čtyřech: 4 + 4 + 4.","tom":"pravda"},
+    "zaver":[{"kdo":"kucharka","text":"Dvanáct knedlíků, už je nesu. Dobrou chuť!"}]},
+   {"id":"k1s5","misto":"trida","kdo":"ucitelka","cil":"Po obědě je čeština. Vraťte se do třídy.",
+    "uvod":[{"kdo":"ucitelka","text":"Napíšeme si větu o tom, kde kdo bydlí."},{"kdo":"lili","text":"My bydlíme hned vedle školy."}],
+    "uloha":{"predmet":"Český jazyk","typ":"vyber","zadani":"Doplň písmeno: B_dlíme v malém domě.","spravne":"y","spatne":["i"],"napoveda":"Zopakuj si vyjmenovaná slova po B. Patří slovo z věty k některému z nich?","tom":"mlci"},
+    "zaver":[{"kdo":"ucitelka","text":"Správně. Kdo má hotovo, může do knihovny."}]},
+   {"id":"k1s6","misto":"knihovna","kdo":"lili","cil":"Lili si chce půjčit knížku. Běžte s ní do knihovny.",
+    "uvod":[{"kdo":"lili","text":"Hledám knížku o zvířatech. Tahle polička je jen o savcích."},{"kdo":"knihovnice","text":"Savci rodí živá mláďata a krmí je mlékem."}],
+    "uloha":{"predmet":"Prvouka","typ":"vyber","zadani":"Které z těchto zvířat je savec?","spravne":"pes","spatne":["kapr","slepice","žába"],"napoveda":"Které z nich krmí mláďata mlékem?","tom":"pravda"},
+    "zaver":[{"kdo":"lili","text":"Tak si půjčím knížku o psech. Děkuju!"}]}
+  ]},
+ {"id":"k2","nazev":"Úterý: chystá se výlet",
+  "uvod":"V úterý ráno to ve škole šumí. Paní učitelka má pro třídu novinu.",
+  "konec":"Na výlet je všechno připravené. Ve středu ale školu čeká ještě jarmark.",
+  "sceny":[
+   {"id":"k2s1","misto":"trida","kdo":"ucitelka","cil":"Paní učitelka má novinu. Běžte do třídy.",
+    "uvod":[{"kdo":"ucitelka","text":"Děti, ve čtvrtek jedeme na výlet na hrad!"},{"kdo":"ucitelka","text":"Autobus odjíždí v 8 hodin a cesta trvá 2 hodiny."}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"Autobus vyjede v 8 hodin a jede 2 hodiny. V kolik hodin přijede?","spravne":"10","uznat":["v 10","10 hodin","v 10 hodin","10:00"],"spatne":["6","9","16"],"napoveda":"K osmi hodinám přičti dvě hodiny.","tom":"plete","tomTip":"6"},
+    "zaver":[{"kdo":"ucitelka","text":"V deset jsme na hradě. Nezapomeňte si peníze na vstupné."}]},
+   {"id":"k2s2","misto":"chodba","kdo":"tom","cil":"Tom na chodbě počítá peníze na výlet. Jděte za ním.",
+    "uvod":[{"kdo":"tom","text":"Vstupné na hrad stojí 45 korun. A chci si koupit svačinu za 38 korun."},{"kdo":"tom","text":"Kolik korun si mám vzít?"}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"Kolik je 45 + 38?","spravne":"83","uznat":["83 kč","83 korun"],"spatne":["73","85","93"],"napoveda":"Nejdřív sečti desítky: 40 + 30. Potom jednotky: 5 + 8.","tom":"mlci"},
+    "zaver":[{"kdo":"tom","text":"Osmdesát tři korun. To si napíšu na ruku."}]},
+   {"id":"k2s3","misto":"knihovna","kdo":"knihovnice","cil":"O hradu bude něco v knihovně. Zeptejte se paní knihovnice.",
+    "uvod":[{"kdo":"knihovnice","text":"Hledáte knihu o hradech? Tady je mapa celé republiky."},{"kdo":"knihovnice","text":"Jména měst a řek jsou vlastní jména. Píšou se s velkým písmenem."}],
+    "uloha":{"predmet":"Český jazyk","typ":"vyber","zadani":"Které slovo je vlastní jméno a píše se s velkým písmenem?","spravne":"Brno","spatne":["město","řeka","hrad"],"napoveda":"Vlastní jméno patří jen jednomu místu. Tři slova jsou obecná.","tom":"plete","tomTip":"hrad"},
+    "zaver":[{"kdo":"knihovnice","text":"Ano, Brno. Mapu si klidně půjčte."}]},
+   {"id":"k2s4","misto":"dvur","kdo":"lili","cil":"Lili chce na dvoře vyzkoušet kompas. Běžte s ní ven.",
+    "uvod":[{"kdo":"lili","text":"Půjčila jsem si od táty kompas. Na výletě podle něj půjdeme."},{"kdo":"lili","text":"Střelka se pořád točí na jednu stranu. Na kterou?"}],
+    "uloha":{"predmet":"Prvouka","typ":"vyber","zadani":"Na kterou světovou stranu ukazuje střelka kompasu?","spravne":"sever","spatne":["jih","východ","západ"],"napoveda":"Na mapě bývá tahle světová strana nahoře.","tom":"pravda"},
+    "zaver":[{"kdo":"lili","text":"Na sever! Tak to se neztratíme."}]},
+   {"id":"k2s5","misto":"jidelna","kdo":"kucharka","cil":"Paní kuchařka vás volá do jídelny.",
+    "uvod":[{"kdo":"kucharka","text":"Na výlet vám napeču buchty. Je vás ve třídě 20."},{"kdo":"kucharka","text":"Každý dostane 2 buchty."}],
+    "uloha":{"predmet":"Matematika","typ":"vyber","zadani":"20 dětí, každé dostane 2 buchty. Kolik buchet je potřeba upéct?","spravne":"40","spatne":["22","30","42"],"napoveda":"Dvakrát dvacet: 20 + 20.","tom":"pravda"},
+    "zaver":[{"kdo":"kucharka","text":"Čtyřicet buchet. To abych začala hned."}]},
+   {"id":"k2s6","misto":"trida","kdo":"ucitelka","cil":"Ještě pravidla na výlet. Vraťte se do třídy.",
+    "uvod":[{"kdo":"ucitelka","text":"Napíšeme si pravidlo: Na výletě posloucháme paní učitelku."},{"kdo":"ucitelka","text":"Kdo v té větě najde sloveso?"}],
+    "uloha":{"predmet":"Český jazyk","typ":"vyber","zadani":"Které slovo ve větě „Na výletě posloucháme paní učitelku“ je sloveso?","spravne":"posloucháme","spatne":["výletě","paní","učitelku"],"napoveda":"Sloveso říká, co kdo dělá. Zeptej se: co děláme?","tom":"plete","tomTip":"výletě"},
+    "zaver":[{"kdo":"ucitelka","text":"Výborně. A teď domů, ať jste zítra odpočatí."}]}
+  ]},
+ {"id":"k3","nazev":"Středa: školní jarmark",
+  "uvod":"Ve středu je ve škole jarmark. Všude se peče, staví a maluje.",
+  "konec":"Jarmark se povedl. Zítra jede třída na výlet na hrad. Pokračování příště!",
+  "sceny":[
+   {"id":"k3s1","misto":"trida","kdo":"ucitelka","cil":"Ve třídě se chystá jarmark. Běžte pomoct.",
+    "uvod":[{"kdo":"ucitelka","text":"Upekli jsme 24 perníčků. Dáme je na 4 talíře."},{"kdo":"ucitelka","text":"Na každém talíři jich musí být stejně."}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"24 perníčků rozdělíme na 4 talíře. Kolik perníčků bude na jednom talíři?","spravne":"6","spatne":["8","4","20"],"napoveda":"Dělíme 24 : 4. Kolikrát se čtyřka vejde do 24?","tom":"plete","tomTip":"8"},
+    "zaver":[{"kdo":"ucitelka","text":"Šest na každý talíř. Odneste je prosím na dvůr."}]},
+   {"id":"k3s2","misto":"dvur","kdo":"skolnik","cil":"Na dvoře staví pan školník stánky. Jděte za ním.",
+    "uvod":[{"kdo":"skolnik","text":"Stavím 3 stánky. Každý stánek stojí na 4 nohách."},{"kdo":"skolnik","text":"Kolik noh si mám nachystat?"}],
+    "uloha":{"predmet":"Matematika","typ":"vyber","zadani":"3 stánky, každý má 4 nohy. Kolik noh je to dohromady?","spravne":"12","spatne":["7","9","16"],"napoveda":"Třikrát čtyři: 4 + 4 + 4.","tom":"pravda"},
+    "zaver":[{"kdo":"skolnik","text":"Dvanáct noh. Tak ať to drží!"}]},
+   {"id":"k3s3","misto":"jidelna","kdo":"tom","cil":"Tom má žízeň. Běžte s ním do jídelny pro limonádu.",
+    "uvod":[{"kdo":"kucharka","text":"Limonáda na jarmark! Jeden kelímek stojí 8 korun."},{"kdo":"tom","text":"Koupím tři, pro každého jeden. Kolik zaplatím?"}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"Jeden kelímek stojí 8 korun. Kolik korun stojí 3 kelímky?","spravne":"24","uznat":["24 kč","24 korun"],"spatne":["11","21","32"],"napoveda":"Třikrát zaplatíš 8 korun. To je násobení: 3 · 8.","tom":"mlci"},
+    "zaver":[{"kdo":"tom","text":"Dvacet čtyři korun. Tady jsou. Na zdraví!"}]},
+   {"id":"k3s4","misto":"knihovna","kdo":"knihovnice","cil":"Paní knihovnice píše ceduli na jarmark. Pomozte jí.",
+    "uvod":[{"kdo":"knihovnice","text":"Píšu ceduli ke stánku s knihami. Stojí na ní: Hezké knihy."},{"kdo":"knihovnice","text":"Chtěla bych místo „hezké“ jiné slovo, které znamená skoro totéž."}],
+    "uloha":{"predmet":"Český jazyk","typ":"vyber","zadani":"Které slovo znamená skoro totéž jako „hezký“?","spravne":"krásný","spatne":["ošklivý","malý","starý"],"napoveda":"Hledáme slovo, kterým můžeš „hezký“ ve větě nahradit a věta znamená totéž.","tom":"pravda"},
+    "zaver":[{"kdo":"knihovnice","text":"Krásné knihy. To zní mnohem líp."}]},
+   {"id":"k3s5","misto":"chodba","kdo":"lili","cil":"Lili na chodbě maluje plakát. Jděte se podívat.",
+    "uvod":[{"kdo":"lili","text":"Maluju pozvánku na jarmark. Bude tam i hudba."},{"kdo":"lili","text":"Jen nevím, jaké písmeno patří do jednoho slova."}],
+    "uloha":{"predmet":"Český jazyk","typ":"vyber","zadani":"Doplň písmeno: Usl_šíte krásnou hudbu.","spravne":"y","spatne":["i"],"napoveda":"Zopakuj si vyjmenovaná slova po L. Patří slovo z věty k některému z nich?","tom":"mlci"},
+    "zaver":[{"kdo":"lili","text":"Díky! Plakát pověsím hned u dveří."}]},
+   {"id":"k3s6","misto":"dvur","kdo":"tom","cil":"Jarmark končí. Tom na dvoře počítá pokladničku.",
+    "uvod":[{"kdo":"tom","text":"Vydělali jsme 92 korun!"},{"kdo":"lili","text":"A 47 korun dáme na krmení pro školního křečka."}],
+    "uloha":{"predmet":"Matematika","typ":"text","zadani":"Kolik je 92 − 47?","spravne":"45","uznat":["45 kč","45 korun"],"spatne":["55","35","54"],"napoveda":"Odečti nejdřív 40, potom ještě 7.","tom":"plete","tomTip":"55"},
+    "zaver":[{"kdo":"tom","text":"Zbyde 45 korun. Ty si schováme na výlet!"}]}
+  ]}
+]}
+</script>
+
+<script>
+(function(){
+  'use strict';
+
+  const STORAGE_KEY = 'skola.stav.v2';
+  const MAX_TRIES = 3;
+  // hvězdičky za správnou odpověď podle toho, kolikátý pokus to byl
+  const STARS = [3, 2, 1];
+  const INSTANT = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const WALK_MS = 18;      // ms na jednotku vzdálenosti
+  const NEAR = 52;         // jak blízko musí hráč stát, aby se nabídla akce
+  const FLOOR = { x1: 7, x2: 93, y1: 68, y2: 93 };   // kde se dá chodit, v % scény
+
+  // --- Data: postavy a místa ---
+  const CHARS = {
+    hrac:       { jmeno: 'Ty' },
+    lili:       { jmeno: 'Lili' },
+    tom:        { jmeno: 'Tom' },
+    ucitelka:   { jmeno: 'Paní učitelka', dospely: true },
+    kucharka:   { jmeno: 'Paní kuchařka', dospely: true },
+    knihovnice: { jmeno: 'Paní knihovnice', dospely: true },
+    skolnik:    { jmeno: 'Pan školník', dospely: true },
+  };
+  const KIDS = ['lili', 'tom'];
+  const FOLLOW = { lili: { dx: -14, dy: -2 }, tom: { dx: 14, dy: -1 } };   // kde děti stojí při rozhovoru
+  const KID_MS = { lili: 24, tom: 15 };                                    // Tom běhá, Lili chodí
+  const LEAVING = { tom: ['Běžím napřed!', 'Kdo tam bude první?', 'Už tam letím!'], lili: ['Jdu napřed, počkám tam.'] };
+
+  const PLACES = {
+    chodba:   { nazev: 'Chodba',   dvere: [{ kam: 'trida', x: 14 }, { kam: 'knihovna', x: 38 }, { kam: 'jidelna', x: 62 }, { kam: 'dvur', x: 86 }] },
+    trida:    { nazev: 'Třída',    dvere: [{ kam: 'chodba', x: 90 }], npc: { id: 'ucitelka', x: 22, y: 70 } },
+    knihovna: { nazev: 'Knihovna', dvere: [{ kam: 'chodba', x: 90 }], npc: { id: 'knihovnice', x: 22, y: 70 } },
+    jidelna:  { nazev: 'Jídelna',  dvere: [{ kam: 'chodba', x: 90 }], npc: { id: 'kucharka', x: 22, y: 70 } },
+    dvur:     { nazev: 'Dvůr',     dvere: [{ kam: 'chodba', x: 90 }], npc: { id: 'skolnik', x: 22, y: 72 } },
+  };
+
+  const MOODS = { vesela: '😄', zamyslena: '🤔', nejista: '😟', neutralni: '', prekvapena: '😮' };
+
+  // --- Data: skriptované repliky. {tip} = Tomův tip vybraný kódem, {napoveda}, {spravna}, {odpoved} ---
+  // Tomovy repliky po radě a po špatné odpovědi jsou v režimech plete/pravda stejné,
+  // aby hráč z reakce nepoznal, jestli má Tom pravdu.
+  const TOM_STEADY = {
+    napoveda: ['Já bych pořád řekl {tip}.', 'Mně to s tou radou vychází pořád stejně.'],
+    spatne:   ['{odpoved}? Já bych řekl {tip}.', 'Já si pořád myslím, že je to {tip}.'],
+  };
+  const LINES = {
+    dospely: {
+      zadani:   ['Tak co, děti? Poraďte se a řekněte mi to.', 'Kdo z vás to ví?', 'Zkuste na to přijít spolu.'],
+      napoveda: ['Dobře, že se radíte.', 'Poradit se není žádná ostuda.'],
+      spatne:   ['To ještě není ono. Zkuste to znovu.', 'Skoro, ale ne. Ještě jednou.'],
+      spravne:  ['Výborně, správně!', 'Ano, přesně tak.', 'Správně!'],
+      odhaleni: ['Řeknu vám to: je to {spravna}. Nevadí, příště to půjde.', 'Správně je {spravna}. Zapamatujte si to.'],
+    },
+    // úlohu přineslo dítě: samo odpověď nezná, takže ji po třech pokusech prozradí vypravěč
+    dite: {
+      zadani:   ['Tak co myslíte?', 'Poradíte mi?', 'Jak to bude?'],
+      napoveda: ['Jo, poraďme se.', 'Dobrý nápad.'],
+      spatne:   ['Hm, to mi nějak nesedí. Zkusíme to znovu?', 'To asi ne. Ještě jednou.'],
+      spravne:  ['Jo, to dává smysl. Díky!', 'Přesně! To jsem potřeboval vědět.'],
+    },
+    vypravec: {
+      odhaleni: ['Chvíli nad tím všichni přemýšlíte. Nakonec na to přijdete spolu: je to {spravna}.'],
+    },
+    lili: {
+      zadani:    ['Nejdřív si rozmysleme, na co se ptají.', 'Když nebudeš vědět, poradíme se.', 'Co myslíš ty?'],
+      zadaniTip: ['Má Tom pravdu? Co myslíš?', 'Tom říká {tip}. Souhlasíš s ním?'],
+      napoveda:  ['Napadá mě tohle: {napoveda}', 'Zkus to takhle: {napoveda}'],
+      spatne:    ['Nevadí. Zkus to ještě jednou, pomalu.', 'To se stane. Chceš poradit?'],
+      spravne:   ['Pěkně! Přesně tak bych to udělala taky.', 'Jo! To sedí.'],
+      odhaleni:  ['Aha, takže {spravna}. Příště to zvládneme.'],
+    },
+    // Tom má tři režimy (určuje je příběh, hlídá kód): plete se, má pravdu, nebo mlčí.
+    tom: {
+      // Hráč Tomův tip sám zkusil a byl špatně: Tom na něm dál netrvá.
+      vyvraceno: {
+        napoveda: ['Tak {tip} to není. To jsem se spletl.', 'Moje {tip} bylo špatně. Teď radši poslouchám.'],
+        spatne:   ['Tak {tip} to není. Já už nevím.', 'Aha, {tip} bylo špatně. To jsem se spletl.'],
+      },
+      plete: {
+        zadani:   ['Já vím! Je to {tip}!', 'To je lehké, přece {tip}.', 'Podle mě je to {tip}. Nebo ne?'],
+        napoveda: TOM_STEADY.napoveda,
+        spatne:   TOM_STEADY.spatne,
+        spravne:  ['Aha, je to {spravna}! Tak to jsem se spletl.', 'No jo, {spravna}. Máš pravdu.'],
+        odhaleni: ['Tak {spravna}… to bych neuhodl.'],
+      },
+      pravda: {
+        zadani:   ['Já vím! Je to {tip}!', 'To je lehké, přece {tip}.', 'Podle mě je to {tip}. Nebo ne?'],
+        napoveda: TOM_STEADY.napoveda,
+        spatne:   TOM_STEADY.spatne,
+        spravne:  ['Vidíš, {spravna}! Tentokrát jsem to věděl.', 'Jo! Říkal jsem to.'],
+        odhaleni: ['Já to říkal, že je to {spravna}!'],
+      },
+      mlci: {
+        zadani:   ['Tentokrát si radši počkám, co řekneš ty.', 'Hmm, tady si nejsem jistý.'],
+        napoveda: ['Aha, to mi taky pomohlo.', 'Tak takhle se na to jde.'],
+        spatne:   ['Já bych to taky nevěděl.', 'Zkus to ještě jednou, já ti věřím.'],
+        spravne:  ['Dobře, že jsem počkal. Je to {spravna}.'],
+        odhaleni: ['Tak {spravna}… to bych neuhodl.'],
+      },
+    },
+  };
+  // co postavy řeknou, když za nimi hráč přijde mimo děj
+  const IDLE = {
+    lili:       ['Pojď, čekají na nás.', 'Kam teď? Koukni nahoru na úkol.'],
+    tom:        ['Já jdu za tebou!', 'Honem, ať to stihneme.'],
+    ucitelka:   ['Teď pro vás nic nemám, děti.'],
+    kucharka:   ['Oběd bude, až zazvoní.'],
+    knihovnice: ['Pšššt, tady se čte.'],
+    skolnik:    ['Dobrý den, děti!'],
+  };
+
+  // ---------- Kreslení: postavy a pozadí v SVG ----------
+  // Všechno v téhle části je pevný text napsaný tady v souboru, žádná data od hráče.
+
+  const INK = '#2B3A2E';
+  // Figurky jsou ve stejném stylu jako sestřička v bludišti: velká hlava, velké lesklé oči,
+  // malé tělo, ploché barvy s jemnou tmavší linkou místo černého obrysu.
+  const HAIR_CAP = 'M10 38 Q8 6 40 6 Q72 6 70 38 Q62 20 40 20 Q18 20 10 38 Z';
+  const LOOKS = {
+    hrac:       { skin: '#F6D2B0', top: '#F2C14E', legs: '#5B6C8F', iris: '#B9824F',
+                  hair: '<path d="' + HAIR_CAP + '" fill="#3A2E2A"/><path d="M22 22 Q30 30 40 21 Q50 30 58 22 Q50 12 40 14 Q30 12 22 22 Z" fill="#3A2E2A" stroke="none"/>' },
+    lili:       { skin: '#F9D9BF', top: '#E8A0B4', legs: '#F9D9BF', dress: true, iris: '#5FA55A',
+                  hairBack: '<path d="M8 36 Q4 4 40 4 Q76 4 72 36 L75 76 Q66 84 59 75 L59 40 L21 40 L21 75 Q14 84 5 76 Z" fill="#D9622B"/>',
+                  hair: '<path d="M11 32 Q12 6 40 6 Q68 6 69 32 Q62 25 55 30 Q48 23 40 29 Q32 23 25 30 Q18 25 11 32 Z" fill="#E07A3F"/>' },
+    tom:        { skin: '#EDC49B', top: '#5B8FD9', legs: '#5C8A64', iris: '#5B8FD9',
+                  hair: '<path d="M10 36 L13 14 L22 22 L28 6 L37 18 L46 4 L50 18 L60 8 L62 22 L69 16 L70 36 Q40 16 10 36 Z" fill="#8A5A3B"/>' },
+    ucitelka:   { skin: '#F6D2B0', top: '#5C8A64', legs: '#F6D2B0', dress: true, glasses: true, iris: '#7BB661',
+                  hair: '<circle cx="40" cy="3" r="9" fill="#5A5148"/><path d="' + HAIR_CAP + '" fill="#5A5148"/>' },
+    kucharka:   { skin: '#F9D9BF', top: '#C8553D', legs: '#6B5B4F', apron: true, iris: '#5B8FD9',
+                  hair: '<path d="M16 22 Q8 0 26 5 Q40 -6 54 5 Q72 0 64 22 Z" fill="#FFFFFF"/><rect x="15" y="17" width="50" height="8" rx="3" fill="#FFFFFF"/>' },
+    knihovnice: { skin: '#F6D2B0', top: '#8E7CC3', legs: '#F6D2B0', dress: true, glasses: true, iris: '#8E7CC3',
+                  hair: '<path d="M8 50 Q2 6 40 6 Q78 6 72 50 Q64 20 40 20 Q16 20 8 50 Z" fill="#B8B8C8"/>' },
+    skolnik:    { skin: '#EDC49B', top: '#4F6D8F', legs: '#4F6D8F', moustache: true, iris: '#B9824F',
+                  hair: '<rect x="12" y="8" width="56" height="13" rx="6" fill="#3E6B4F"/><path d="M12 19 L1 23 L14 23 Z" fill="#3E6B4F"/>' },
+  };
+  const MOUTHS = {
+    vesela:     '<path d="M34 54 Q40 62 46 54 Z" fill="#B5443A"/>',
+    neutralni:  '<path d="M35 55 Q40 59 45 55" fill="none"/>',
+    zamyslena:  '<path d="M36 57 L44 56" fill="none"/>',
+    nejista:    '<path d="M34 58 Q37 54 40 57 Q43 60 46 56" fill="none"/>',
+    prekvapena: '<ellipse cx="40" cy="57" rx="3" ry="4" fill="#7A3B2E"/>',
+  };
+  const SVG_OPEN = ' aria-hidden="true" stroke="rgba(60,30,20,.45)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">';
+
+  function eyeSvg(cx, iris){
+    return '<ellipse cx="' + cx + '" cy="41" rx="8" ry="10.5" fill="' + iris + '" stroke="none"/>'
+      + '<ellipse cx="' + cx + '" cy="40" rx="6.6" ry="9" fill="#1B1B1B" stroke="none"/>'
+      + '<circle cx="' + (cx - 2.4) + '" cy="36" r="2.4" fill="#fff" stroke="none"/><circle cx="' + (cx + 2.6) + '" cy="44" r="1.2" fill="#fff" stroke="none"/>';
+  }
+
+  function headSvg(look, mood){
+    return (look.hairBack || '') + '<circle cx="11" cy="43" r="5" fill="' + look.skin + '"/><circle cx="69" cy="43" r="5" fill="' + look.skin + '"/>'
+      + '<ellipse cx="40" cy="36" rx="30" ry="28" fill="' + look.skin + '"/>' + look.hair
+      + '<circle cx="19" cy="52" r="4" fill="#E8A0B4" stroke="none" opacity=".6"/><circle cx="61" cy="52" r="4" fill="#E8A0B4" stroke="none" opacity=".6"/>'
+      + eyeSvg(28, look.iris) + eyeSvg(52, look.iris)
+      + (look.glasses ? '<circle cx="28" cy="41" r="11.5" fill="none" stroke="' + INK + '" stroke-width="1.6"/><circle cx="52" cy="41" r="11.5" fill="none" stroke="' + INK + '" stroke-width="1.6"/>' : '')
+      + '<path d="M38.5 49 L41.5 49 L40 51.5 Z" fill="#E58A8A" stroke="none"/>'
+      + (look.moustache ? '<path d="M29 53 Q35 48 40 52 Q45 48 51 53 Q45 57 40 53 Q35 57 29 53 Z" fill="#3A2E2A"/>' : '')
+      + '<g stroke="#7A3B2E" stroke-width="1.6">' + (MOUTHS[mood] || MOUTHS.neutralni) + '</g>';
+  }
+
+  function bodySvg(look){
+    const body = look.dress
+      ? '<path d="M29 60 L51 60 L58 87 L22 87 Z" fill="' + look.top + '"/>'
+      : '<rect x="26" y="60" width="28" height="27" rx="9" fill="' + look.top + '"/>';
+    return '<rect x="31" y="84" width="7" height="11" rx="3" fill="' + look.legs + '"/><rect x="42" y="84" width="7" height="11" rx="3" fill="' + look.legs + '"/>'
+      + '<ellipse cx="33" cy="96" rx="7" ry="3.5" fill="#6B4A36"/><ellipse cx="47" cy="96" rx="7" ry="3.5" fill="#6B4A36"/>'
+      + '<ellipse cx="22" cy="73" rx="5" ry="9" fill="' + look.skin + '" transform="rotate(18 22 73)"/>'
+      + '<ellipse cx="58" cy="73" rx="5" ry="9" fill="' + look.skin + '" transform="rotate(-18 58 73)"/>'
+      + body
+      + (look.apron ? '<path d="M31 66 L49 66 L51 85 L29 85 Z" fill="#FFFFFF"/>' : '');
+  }
+
+  function charSvg(id, mood){
+    return '<svg viewBox="-4 -8 88 108"' + SVG_OPEN + bodySvg(LOOKS[id]) + headSvg(LOOKS[id], mood) + '</svg>';
+  }
+
+  function portraitSvg(id, mood){
+    return '<svg viewBox="4 2 72 72"' + SVG_OPEN + headSvg(LOOKS[id], mood) + '</svg>';
+  }
+
+  const BG_OPEN = '<svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round">';
+  function shelf(x){
+    const colors = ['#C8553D', '#F2C14E', '#5B8FD9', '#5C8A64', '#8E7CC3', '#E8A0B4'];
+    let out = '<rect x="' + x + '" y="10" width="34" height="50" fill="#B9824F"/>';
+    for(let row = 0; row < 3; row++){
+      for(let i = 0; i < 6; i++){
+        out += '<rect x="' + (x + 2 + i * 5) + '" y="' + (13 + row * 16) + '" width="4.4" height="12" fill="' + colors[(i + row * 2) % colors.length] + '"/>';
+      }
+    }
+    return out;
+  }
+  const BACKGROUNDS = {
+    chodba: () => {
+      let tiles = '';
+      for(let i = 0; i < 16; i++) tiles += '<rect x="' + (i * 10) + '" y="' + (i % 2 ? 60 : 80) + '" width="10" height="20" fill="#DCE7EE" stroke="none"/>';
+      return BG_OPEN + '<rect width="160" height="62" fill="#CFE6F2"/><rect y="60" width="160" height="40" fill="#F4F1E6"/>' + tiles
+        + '<rect y="52" width="160" height="8" fill="#9CC3D8"/><path d="M0 60 L160 60" fill="none"/>'
+        + '<rect x="70" y="6" width="20" height="9" rx="2" fill="#FFFFFF"/><circle cx="80" cy="10.5" r="3" fill="#F2C14E"/></svg>';
+    },
+    trida: () => BG_OPEN + '<rect width="160" height="62" fill="#FBE9B7"/><rect y="60" width="160" height="40" fill="#D9A066"/>'
+      + '<path d="M0 60 L160 60 M0 73 L160 73 M0 87 L160 87" fill="none" stroke-width=".6"/>'
+      + '<rect x="8" y="12" width="56" height="32" fill="#2F4F3E" stroke="#8A5A3B" stroke-width="3"/>'
+      + '<text x="14" y="26" font-size="7" fill="#F5F0DC" stroke="none" font-family="inherit">1 + 1 = 2</text>'
+      + '<text x="14" y="38" font-size="7" fill="#F5F0DC" stroke="none" font-family="inherit">A B C</text>'
+      + '<rect x="78" y="12" width="34" height="30" fill="#BFE3F5"/><path d="M95 12 L95 42 M78 27 L112 27" fill="none"/>'
+      + '<circle cx="104" cy="19" r="4" fill="#F2C14E"/></svg>',
+    knihovna: () => BG_OPEN + '<rect width="160" height="62" fill="#E9DDF2"/><rect y="60" width="160" height="40" fill="#C7A27A"/>'
+      + shelf(6) + shelf(46) + shelf(86)
+      + '<ellipse cx="80" cy="84" rx="46" ry="10" fill="#C8553D" opacity=".85"/><ellipse cx="80" cy="84" rx="34" ry="6" fill="#F2C14E" opacity=".85"/></svg>',
+    jidelna: () => BG_OPEN + '<rect width="160" height="62" fill="#FCE3D0"/><rect y="60" width="160" height="40" fill="#EFE7D6"/>'
+      + '<rect x="4" y="36" width="66" height="24" fill="#B9824F"/><rect x="2" y="33" width="70" height="5" rx="2" fill="#E8E0D0"/>'
+      + '<rect x="12" y="22" width="18" height="11" rx="3" fill="#9AA5B1"/><path d="M14 20 Q21 12 28 20" fill="none"/>'
+      + '<rect x="40" y="24" width="14" height="9" rx="3" fill="#C8553D"/>'
+      + '<rect x="84" y="14" width="34" height="24" fill="#FFFFFF"/><text x="88" y="24" font-size="6" fill="' + INK + '" stroke="none" font-family="inherit">Dnes:</text>'
+      + '<text x="88" y="33" font-size="6" fill="' + INK + '" stroke="none" font-family="inherit">knedlíky</text></svg>',
+    dvur: () => BG_OPEN + '<rect width="160" height="62" fill="#BFE3F5"/><rect y="60" width="160" height="40" fill="#9CCB7A"/>'
+      + '<circle cx="22" cy="16" r="9" fill="#F2C14E"/><ellipse cx="62" cy="14" rx="14" ry="5" fill="#FFFFFF" stroke="none"/>'
+      + '<rect x="94" y="30" width="6" height="30" fill="#8A5A3B"/><circle cx="97" cy="24" r="15" fill="#5C8A64"/>'
+      + '<rect x="122" y="8" width="38" height="52" fill="#F1C9A5"/><rect x="128" y="14" width="10" height="10" fill="#BFE3F5"/>'
+      + '<path d="M2 60 L2 48 L60 48 L60 60 M12 48 L12 60 M22 48 L22 60 M32 48 L32 60 M42 48 L42 60 M52 48 L52 60" fill="none"/>'
+      + '<ellipse cx="34" cy="64" rx="26" ry="4" fill="#8A5A3B"/><circle cx="20" cy="62" r="2" fill="#E8A0B4"/><circle cx="34" cy="61" r="2" fill="#F2C14E"/><circle cx="48" cy="62" r="2" fill="#C8553D"/></svg>',
+  };
+
+  // ---------- Jádro hry: čistá logika bez DOM ----------
+
+  function normalize(value){
+    return String(value).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').replace(/[.!]+$/, '');
+  }
+
+  function isCorrect(task, answer){
+    const given = normalize(answer);
+    return [task.spravne].concat(task.uznat || []).some(ok => normalize(ok) === given);
+  }
+
+  function isLine(line){
+    return line && typeof line.text === 'string' && (line.kdo === 'vypravec' || Object.prototype.hasOwnProperty.call(CHARS, line.kdo));
+  }
+
+  function isValidTask(task){
+    return task && typeof task.zadani === 'string' && typeof task.spravne === 'string'
+      && Array.isArray(task.spatne) && task.spatne.length > 0 && task.spatne.every(w => typeof w === 'string')
+      && (task.typ === 'vyber' || task.typ === 'text');
+  }
+
+  // Kdo úlohu přináší, musí v daném místě být: děti chodí s hráčem, dospělí mají svoje místo.
+  function isValidScene(scene){
+    if(!scene || typeof scene.id !== 'string' || !Object.prototype.hasOwnProperty.call(PLACES, scene.misto)) return false;
+    const npc = PLACES[scene.misto].npc;
+    if(KIDS.indexOf(scene.kdo) === -1 && !(npc && npc.id === scene.kdo)) return false;
+    return isValidTask(scene.uloha);
+  }
+
+  let storyError = false;
+
+  // Vrátí kapitoly jen s platnými scénami; scéna s opakovaným id a prázdná kapitola se přeskočí.
+  function loadStory(){
+    let raw;
+    try {
+      raw = JSON.parse(document.getElementById('story').textContent);
+    } catch(e) {
+      storyError = true;
+      return [];
+    }
+    const seen = new Set();
+    return (raw && Array.isArray(raw.kapitoly) ? raw.kapitoly : []).map(chapter => ({
+      id: String(chapter.id),
+      nazev: String(chapter.nazev || ''),
+      uvod: String(chapter.uvod || ''),
+      konec: String(chapter.konec || ''),
+      sceny: (Array.isArray(chapter.sceny) ? chapter.sceny : []).filter(scene => {
+        if(!isValidScene(scene) || seen.has(scene.id)) return false;
+        seen.add(scene.id);
+        return true;
+      }).map(scene => Object.assign({}, scene, {
+        cil: String(scene.cil || ''),
+        uvod: (Array.isArray(scene.uvod) ? scene.uvod : []).filter(isLine),
+        zaver: (Array.isArray(scene.zaver) ? scene.zaver : []).filter(isLine),
+      })),
+    })).filter(chapter => chapter.sceny.length > 0);
+  }
+
+  function loadImages(){
+    try {
+      const raw = JSON.parse(document.getElementById('character-images').textContent);
+      const out = {};
+      Object.keys(raw || {}).forEach(id => {
+        if(Object.prototype.hasOwnProperty.call(CHARS, id) && typeof raw[id] === 'string' && raw[id]) out[id] = raw[id];
+      });
+      return out;
+    } catch(e) {
+      return {};
+    }
+  }
+
+  function storySignature(chapters){
+    return chapters.map(c => c.sceny.map(s => s.id).join(',')).join('|');
+  }
+
+  const PHASES = ['titul', 'cesta', 'uvod', 'uloha', 'zaver', 'konecKapitoly', 'konec'];
+  const EVENTS = ['zadani', 'napoveda', 'spatne', 'spravne', 'odhaleni'];
+
+  function newState(chapters){
+    return {
+      v: 2,
+      pribeh: storySignature(chapters),
+      kap: 0,
+      scena: 0,
+      faze: chapters.length ? 'titul' : 'konec',
+      krok: 0,                 // kolikátá replika úvodu nebo závěru je na řadě
+      udalost: 'zadani',       // poslední událost úlohy, podle ní se po obnovení stránky vrátí repliky
+      pokusy: 0,
+      odpoved: '',
+      zkousene: [],            // špatné odpovědi, které už hráč u téhle úlohy zkusil
+      hvezdy: 0,
+      misto: 'chodba',
+      vysledky: {},            // id scény -> { ok, pokusy, hvezdy }
+    };
+  }
+
+  // Uložený stav platí jen pro stejný příběh; po změně scén se začíná znovu.
+  function isValidState(state, chapters){
+    if(!state || state.v !== 2 || state.pribeh !== storySignature(chapters)) return false;
+    if(PHASES.indexOf(state.faze) === -1 || EVENTS.indexOf(state.udalost) === -1) return false;
+    if(!Number.isInteger(state.kap) || state.kap < 0 || !Number.isInteger(state.scena) || state.scena < 0) return false;
+    if((state.faze === 'konec') !== (state.kap >= chapters.length)) return false;
+    if(state.faze !== 'konec'){
+      const count = chapters[state.kap].sceny.length;
+      if((state.faze === 'konecKapitoly') !== (state.scena >= count)) return false;
+    }
+    if(!Number.isInteger(state.krok) || state.krok < 0) return false;
+    if(!Number.isInteger(state.pokusy) || state.pokusy < 0 || state.pokusy > MAX_TRIES) return false;
+    if(!Number.isFinite(state.hvezdy) || state.hvezdy < 0) return false;
+    const earned = Object.keys(state.vysledky || {}).reduce((sum, id) => sum + ((state.vysledky[id] || {}).hvezdy || 0), 0);
+    if(state.hvezdy !== earned) return false;
+    if(state.faze === 'uvod' && state.krok >= chapters[state.kap].sceny[state.scena].uvod.length) return false;
+    if(state.faze === 'uloha' && (state.krok !== 0 || state.pokusy >= MAX_TRIES)) return false;
+    if(state.faze === 'zaver' && state.krok > chapters[state.kap].sceny[state.scena].zaver.length) return false;
+    if(!Object.prototype.hasOwnProperty.call(PLACES, state.misto)) return false;
+    if(typeof state.odpoved !== 'string' || !Array.isArray(state.zkousene) || !state.zkousene.every(z => typeof z === 'string')) return false;
+    if(!state.vysledky || typeof state.vysledky !== 'object' || Array.isArray(state.vysledky)) return false;
+    const ids = new Set();
+    chapters.forEach(c => c.sceny.forEach(s => ids.add(s.id)));
+    if(!Object.keys(state.vysledky).every(id => ids.has(id))) return false;
+    if(state.faze === 'zaver' && !state.vysledky[chapters[state.kap].sceny[state.scena].id]) return false;
+    return true;
+  }
+
+  function loadState(chapters){
+    try {
+      const state = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if(isValidState(state, chapters)) return state;
+    } catch(e) { /* poškozený nebo nedostupný záznam: začneme znovu */ }
+    return newState(chapters);
+  }
+
+  function saveState(state){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) { /* hra běží dál bez ukládání */ }
+  }
+
+  function sceneOf(state, chapters){
+    const chapter = chapters[state.kap];
+    return chapter ? chapter.sceny[state.scena] : undefined;
+  }
+
+  function beginScene(state, scene){
+    if(state.faze !== 'cesta') return;
+    state.krok = 0;
+    state.udalost = 'zadani';
+    state.faze = scene.uvod.length ? 'uvod' : 'uloha';
+  }
+
+  function answer(state, scene, value){
+    if(state.faze !== 'uloha') return;
+    const task = scene.uloha;
+    state.pokusy += 1;
+    state.odpoved = String(value).trim().slice(0, 20);
+    if(isCorrect(task, value)){
+      const stars = STARS[state.pokusy - 1] || 0;
+      state.hvezdy += stars;
+      state.vysledky[scene.id] = { ok: true, pokusy: state.pokusy, hvezdy: stars };
+      state.faze = 'zaver';
+      state.krok = 0;
+      state.udalost = 'spravne';
+    } else if(state.pokusy >= MAX_TRIES){
+      state.vysledky[scene.id] = { ok: false, pokusy: state.pokusy, hvezdy: 0 };
+      state.faze = 'zaver';
+      state.krok = 0;
+      state.udalost = 'odhaleni';
+    } else {
+      state.zkousene.push(normalize(value));
+      state.udalost = 'spatne';
+    }
+  }
+
+  function askHint(state){
+    if(state.faze === 'uloha') state.udalost = 'napoveda';
+  }
+
+  // Tlačítko „Dál“: další replika úvodu nebo závěru, po poslední se děj posune.
+  function advance(state, scene, chapter){
+    if(state.faze === 'uvod'){
+      state.krok += 1;
+      if(state.krok >= scene.uvod.length){ state.faze = 'uloha'; state.krok = 0; state.udalost = 'zadani'; }
+    } else if(state.faze === 'zaver'){
+      state.krok += 1;                               // krok 0 je reakce na odpověď, další jsou repliky závěru
+      if(state.krok > scene.zaver.length){
+        state.scena += 1;
+        state.krok = 0;
+        state.pokusy = 0;
+        state.odpoved = '';
+        state.zkousene = [];
+        state.udalost = 'zadani';
+        state.faze = state.scena >= chapter.sceny.length ? 'konecKapitoly' : 'cesta';
+      }
+    }
+  }
+
+  // Tlačítko na kartě: začátek kapitoly, další kapitola, nebo konec příběhu.
+  function passCard(state, chapters){
+    if(state.faze === 'titul'){
+      state.faze = 'cesta';
+    } else if(state.faze === 'konecKapitoly'){
+      state.kap += 1;
+      state.scena = 0;
+      state.faze = state.kap >= chapters.length ? 'konec' : 'titul';
+    }
+  }
+
+  // ---------- Zdroj replik ----------
+  // Jediné místo, které se později vymění za volání API. Dostane kontext tahu
+  // (bez osobních údajů) a vrátí Promise s polem { kdo, text, nalada },
+  // kde kdo je 'mluvci' (ten, kdo úlohu přinesl), 'vypravec', 'lili' nebo 'tom'.
+  // Tomův režim a tip (tomRezim, tomTip) určuje kód z příběhu, ne zdroj replik.
+
+  function pick(list, seed){
+    return list[seed % list.length];
+  }
+
+  function fill(template, context){
+    const values = {
+      tip: context.tomTip,
+      napoveda: context.uloha.napoveda,
+      spravna: context.uloha.spravne,
+      odpoved: context.odpovedHrace,
+    };
+    return template.replace(/\{(tip|napoveda|spravna|odpoved)\}/g, (match, key) => values[key]);
+  }
+
+  const scriptedSource = {
+    tah(context){
+      const seed = context.poradi + context.pokusy;
+      const event = context.udalost;
+      const kidAsks = KIDS.indexOf(context.mluvci) !== -1;
+      const moods = {
+        zadani:   { mluvci: 'neutralni', lili: 'neutralni', tom: 'vesela' },
+        napoveda: { mluvci: 'neutralni', lili: 'zamyslena', tom: 'nejista' },
+        spatne:   { mluvci: 'zamyslena', lili: 'zamyslena', tom: 'nejista' },
+        spravne:  { mluvci: 'vesela', lili: 'vesela', tom: 'prekvapena' },
+        odhaleni: { mluvci: 'neutralni', lili: 'neutralni', tom: 'prekvapena' },
+      }[event];
+      const say = (kdo, list, nalada) => ({ kdo: kdo, text: fill(pick(list, seed), context), nalada: nalada });
+      const replies = [];
+
+      // Radu dává vždycky Lili, i když úlohu přinesla sama.
+      if(event === 'odhaleni' && kidAsks) replies.push(say('vypravec', LINES.vypravec.odhaleni, 'neutralni'));
+      else if(event === 'napoveda' && context.mluvci === 'lili') replies.push(say('mluvci', LINES.lili.napoveda, 'zamyslena'));
+      else replies.push(say('mluvci', LINES[kidAsks ? 'dite' : 'dospely'][event], moods.mluvci));
+
+      if(context.mluvci !== 'lili'){
+        // Lili se na Tomův tip ptá jen tehdy, když nějaký padl.
+        const key = event === 'zadani' && context.tomTip && seed % 2 === 0 ? 'zadaniTip' : event;
+        replies.push(say('lili', LINES.lili[key], moods.lili));
+      }
+      if(context.mluvci !== 'tom'){
+        const refuted = context.tipVyvracen && LINES.tom.vyvraceno[event];
+        let mood = moods.tom;
+        if(context.tomRezim === 'mlci' && event === 'zadani') mood = 'nejista';
+        if(context.tomRezim !== 'plete' && (event === 'spravne' || event === 'odhaleni')) mood = 'vesela';
+        replies.push(say('tom', refuted || LINES.tom[context.tomRezim][event], mood));
+      }
+      return Promise.resolve(replies);
+    }
+  };
+
+  let replySource = scriptedSource;
+
+  // U úloh s jedinou špatnou možností Tom netipuje, jinak by tipem odpověď prozradil.
+  // Když úlohu přinesl sám, odpověď taky nezná.
+  function tomMode(scene){
+    const task = scene.uloha;
+    if(scene.kdo === 'tom' || task.spatne.length < 2) return 'mlci';
+    return task.tom === 'plete' || task.tom === 'pravda' ? task.tom : 'mlci';
+  }
+
+  function turnContext(state, scene){
+    const task = scene.uloha;
+    const mode = tomMode(scene);
+    const wrongTip = task.spatne.indexOf(task.tomTip) !== -1 ? task.tomTip : task.spatne[0];
+    const tip = mode === 'plete' ? wrongTip : mode === 'pravda' ? task.spravne : '';
+    return {
+      udalost: state.udalost,
+      mluvci: scene.kdo,
+      misto: scene.misto,
+      uloha: { id: scene.id, predmet: task.predmet, zadani: task.zadani, spravne: task.spravne, napoveda: task.napoveda || '' },
+      tomRezim: mode,
+      tomTip: tip,
+      odpovedHrace: state.odpoved,
+      tipVyvracen: mode === 'plete' && state.zkousene.indexOf(normalize(tip)) !== -1,
+      poradi: state.scena,
+      pokusy: state.pokusy,
+      hvezdy: state.hvezdy,
+    };
+  }
+
+  // ---------- Vykreslení ----------
+
+  const el = id => document.getElementById(id);
+  const stageEl = el('stage');
+  const actorsEl = el('actors');
+  const doorsEl = el('doors');
+  const dialogEl = el('dialog');
+  const matesEl = el('mates');
+  const taskEl = el('task');
+  const choicesEl = el('choices');
+  const textForm = el('text-form');
+  const textInput = el('text-answer');
+  const feedbackEl = el('feedback');
+  const hintBtn = el('hint-btn');
+  const nextBtn = el('next-btn');
+  const actionBtn = el('action-btn');
+  const toastEl = el('toast');
+
+  const chapters = loadStory();
+  const images = loadImages();
+  let state = loadState(chapters);
+  let renderToken = 0;
+  let walkToken = 0;
+  let toastTimer = 0;
+  let shownPlace = '';
+  let nearAction = null;
+  const pos = {};            // id postavy -> { x, y } v % scény
+  const actorEls = {};
+
+  function currentScene(){
+    return sceneOf(state, chapters);
+  }
+
+  function setFigure(box, id, mood, portrait){
+    box.textContent = '';
+    if(images[id]){
+      const img = document.createElement('img');
+      img.src = images[id];
+      img.alt = '';
+      box.appendChild(img);
+    } else {
+      box.innerHTML = portrait ? portraitSvg(id, mood) : charSvg(id, mood);   // pevné SVG z téhle stránky
+    }
+  }
+
+  function setBadge(host, text, mark){
+    let badge = host.querySelector('.badge');
+    if(!text){ if(badge) badge.remove(); return; }
+    if(!badge){ badge = document.createElement('span'); badge.className = 'badge'; host.appendChild(badge); }
+    badge.textContent = text;
+    badge.classList.toggle('mark', !!mark);
+  }
+
+  function clamp(value, min, max){
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function put(id, x, y, ms){
+    const node = actorEls[id];
+    x = clamp(x, FLOOR.x1, FLOOR.x2);
+    y = clamp(y, FLOOR.y1, FLOOR.y2);
+    pos[id] = { x: x, y: y };
+    node.style.setProperty('--t', ms + 'ms');
+    node.style.left = x + '%';
+    node.style.top = y + '%';
+    node.style.zIndex = String(Math.round(y));
+  }
+
+  // Při rozhovoru stojí Lili a Tom hráči po stranách; u kraje scény se oba vejdou na jednu stranu.
+  function followerSpot(id, x, y){
+    let fx = x + FOLLOW[id].dx;
+    if(fx > FLOOR.x2) fx = x - 2 * FOLLOW[id].dx;
+    if(fx < FLOOR.x1) fx = x - 2 * FOLLOW[id].dx;
+    return { x: fx, y: y + FOLLOW[id].dy };
+  }
+
+  function makeActor(id, x, y, party){
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'actor' + (CHARS[id].dospely ? ' adult' : '') + (party ? ' party' : '');   // party = postava, kterou řídí hráč
+    node.dataset.actor = id;
+    node.setAttribute('aria-label', id === 'hrac' ? 'Ty' : 'Promluvit: ' + CHARS[id].jmeno);
+    const figure = document.createElement('span');
+    figure.className = 'figure';
+    node.appendChild(figure);
+    setFigure(figure, id, 'neutralni', false);
+    if(id === 'hrac'){ node.tabIndex = -1; node.disabled = true; }
+    else node.addEventListener('click', e => { e.stopPropagation(); onActor(id); });
+    actorsEl.appendChild(node);
+    actorEls[id] = node;
+    put(id, x, y, 0);
+  }
+
+  // Postaví scénu místa. Hráč vejde dveřmi, kterými přišel (from), jinak stojí uprostřed.
+  function buildPlace(from){
+    const place = PLACES[state.misto];
+    walkToken++;
+    stageEl.classList.remove('walking');
+    el('bg').innerHTML = BACKGROUNDS[state.misto]();                 // pevné SVG z téhle stránky
+    doorsEl.textContent = '';
+    actorsEl.textContent = '';
+    Object.keys(actorEls).forEach(id => { delete actorEls[id]; delete pos[id]; });
+    place.dvere.forEach(door => {
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = 'door';
+      node.dataset.door = door.kam;
+      node.style.left = door.x + '%';
+      node.setAttribute('aria-label', 'Jít: ' + PLACES[door.kam].nazev);
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = PLACES[door.kam].nazev;
+      node.appendChild(label);
+      node.addEventListener('click', e => { e.stopPropagation(); onDoor(door); });
+      doorsEl.appendChild(node);
+    });
+    if(place.npc) makeActor(place.npc.id, place.npc.x, place.npc.y, false);
+    const entry = place.dvere.filter(d => d.kam === from)[0];
+    const x = entry ? entry.x : 50;
+    const y = entry ? FLOOR.y1 + 4 : 80;
+    makeActor('hrac', x, y, true);
+    shownPlace = state.misto;
+    KIDS.forEach(syncKid);
+  }
+
+  function distance(a, b){
+    return Math.hypot((a.x - b.x) * 1.6, a.y - b.y);    // scéna je 16 : 10, x je v % šířky
+  }
+
+  function walkTo(x, y, then){
+    if(state.faze !== 'cesta') return;
+    const target = { x: clamp(x, FLOOR.x1, FLOOR.x2), y: clamp(y, FLOOR.y1, FLOOR.y2) };
+    const ms = INSTANT ? 0 : Math.round(distance(pos.hrac, target) * WALK_MS);
+    const token = ++walkToken;
+    hideAction();
+    put('hrac', target.x, target.y, ms);
+    stageEl.classList.toggle('walking', ms > 0);
+    const done = () => {
+      if(token !== walkToken) return;
+      stageEl.classList.remove('walking');
+      if(then) then(); else showNearAction();
+    };
+    if(ms > 0) setTimeout(done, ms + 20); else done();
+  }
+
+  // ---------- Lili a Tom chodí sami ----------
+  // Hráč řídí jen svou postavu. Každé dítě má vlastní místo a polohu a rozhoduje se samo:
+  // Tom běhá napřed tam, kam děj vede; Lili se drží v místě, kde je hráč, a toulá se po něm.
+  // Dítě, které úlohu přináší, dojde na místo děje a počká tam. Poloha dětí se neukládá.
+  const kids = {};
+
+  function resetKids(){
+    KIDS.forEach((id, i) => {
+      kids[id] = { misto: state.misto, x: 34 + i * 32, y: 84 + i, freeAt: 0, moveUntil: 0, then: null, waiting: false, leaving: false, said: '' };
+    });
+  }
+
+  // Figurka dítěte je ve scéně jen tehdy, když je dítě ve stejném místě jako hráč.
+  function syncKid(id){
+    const kid = kids[id];
+    const here = kid.misto === state.misto && shownPlace === state.misto;
+    if(here && !actorEls[id]) makeActor(id, kid.x, kid.y, false);
+    if(!here && actorEls[id]){ actorEls[id].remove(); delete actorEls[id]; delete pos[id]; }
+    kidPointer(id);
+  }
+
+  // Lili a Tom se toulají u dveří a zakrývali by je: na klik reagují, jen když děj vede k nim.
+  function kidPointer(id){
+    const goal = target();
+    if(actorEls[id]) actorEls[id].style.pointerEvents = goal && goal.actor === id && !kids[id].leaving ? '' : 'none';
+  }
+
+  // Tlačítko 💬 sleduje dítě, ke kterému děj vede, i když se dítě hýbe samo (hráč právě nejde).
+  function refreshKidAction(id){
+    const goal = target();
+    if(goal && goal.actor === id && !stageEl.classList.contains('walking')) showNearAction();
+  }
+
+  function kidWalk(id, x, y, then){
+    const kid = kids[id];
+    const to = { x: clamp(x, FLOOR.x1, FLOOR.x2), y: clamp(y, FLOOR.y1, FLOOR.y2) };
+    const ms = INSTANT ? 0 : Math.round(distance(kid, to) * KID_MS[id]);
+    kid.x = to.x;
+    kid.y = to.y;
+    kid.freeAt = Date.now() + ms;
+    kid.moveUntil = kid.freeAt;
+    kid.then = then || null;
+    const node = actorEls[id];
+    if(!node) return;
+    put(id, to.x, to.y, ms);
+    node.classList.toggle('moving', ms > 0);
+    refreshKidAction(id);
+    if(ms > 0) setTimeout(() => {
+      if(Date.now() < kid.moveUntil) return;
+      node.classList.remove('moving');
+      refreshKidAction(id);
+    }, ms + 30);
+  }
+
+  function doorToward(from, to){
+    const doors = PLACES[from].dvere;
+    return doors.filter(d => d.kam === to)[0] || doors[0];
+  }
+
+  function kidEnter(id, place, from){
+    const kid = kids[id];
+    const entry = PLACES[place].dvere.filter(d => d.kam === from)[0];
+    kid.misto = place;
+    kid.leaving = false;
+    kid.waiting = false;
+    kid.x = entry ? entry.x : 50;
+    kid.y = FLOOR.y1 + 4;
+    kid.freeAt = Date.now() + 250;
+    syncKid(id);
+    renderMarkers();
+  }
+
+  function kidDecide(id){
+    const kid = kids[id], scene = currentScene();
+    if(!scene) return;
+    const brings = scene.kdo === id;
+    const leads = id === 'tom' || brings;
+    const dest = leads ? scene.misto : state.misto;
+    if(kid.misto !== dest){
+      const door = doorToward(kid.misto, dest), from = kid.misto;
+      if(leads && kid.misto === state.misto && kid.said !== scene.id){
+        kid.said = scene.id;
+        toast(CHARS[id].jmeno + ': ' + pick(LEAVING[id], state.scena));
+      }
+      kid.leaving = true;
+      syncKid(id);
+      kidWalk(id, door.x, FLOOR.y1 + 2, () => kidEnter(id, door.kam, from));
+      return;
+    }
+    if(brings){                                   // čeká na hráče tam, kde se děj odehraje
+      if(kid.waiting){ kid.freeAt = Date.now() + 800; return; }
+      kid.waiting = true;
+      kidWalk(id, 58, 82);
+      return;
+    }
+    // toulá se po místnosti; Lili se občas vrátí k hráči
+    const minX = PLACES[kid.misto].npc ? 40 : 12;
+    const toPlayer = id === 'lili' && pos.hrac && Math.random() < 0.5;
+    const x = toPlayer ? pos.hrac.x + (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 8) : minX + Math.random() * (88 - minX);
+    kidWalk(id, Math.max(minX, x), 76 + Math.random() * 16);
+    kid.freeAt += 1200 + Math.random() * 2800;    // chvíli postojí
+  }
+
+  function kidTick(){
+    if(state.faze !== 'cesta' || document.hidden) return;
+    const now = Date.now();
+    KIDS.forEach(id => {
+      const kid = kids[id];
+      if(now < kid.freeAt) return;
+      if(kid.then){ const arrived = kid.then; kid.then = null; arrived(); return; }
+      kidDecide(id);
+    });
+  }
+
+  // Na rozhovor se děti sejdou u hráče; kdo je zrovna jinde, doběhne dveřmi.
+  function gatherKids(scene){
+    KIDS.forEach(id => {
+      const kid = kids[id];
+      kid.then = null;
+      kid.leaving = false;
+      kid.waiting = false;
+      if(kid.misto !== state.misto) kidEnter(id, state.misto, kid.misto);   // vejde dveřmi, které vedou z jeho místa
+      syncKid(id);
+      if(id === scene.kdo) return;
+      const spot = followerSpot(id, pos.hrac.x, pos.hrac.y);
+      kidWalk(id, spot.x, spot.y);
+    });
+  }
+
+  // Kam teď děj vede: postava nebo dveře, nad kterými svítí vykřičník.
+  function target(){
+    const scene = currentScene();
+    if(state.faze !== 'cesta' || !scene) return null;
+    if(state.misto === scene.misto) return { actor: scene.kdo };
+    const doors = PLACES[state.misto].dvere;
+    const direct = doors.filter(d => d.kam === scene.misto)[0];
+    return { door: (direct || doors[0]).kam };
+  }
+
+  function renderMarkers(){
+    const goal = target();
+    Object.keys(actorEls).forEach(id => {
+      if(actorEls[id].classList.contains('speaking')) return;
+      setBadge(actorEls[id], goal && goal.actor === id ? '❗' : '', true);
+    });
+    KIDS.forEach(kidPointer);
+    Array.prototype.forEach.call(doorsEl.children, node => {
+      setBadge(node, goal && goal.door === node.dataset.door ? '❗' : '', true);
+    });
+  }
+
+  function hideAction(){
+    nearAction = null;
+    actionBtn.hidden = true;
+  }
+
+  // Po došlápnutí nabídne nejbližší věc v dosahu: promluvit, nebo projít dveřmi.
+  function showNearAction(){
+    hideAction();
+    if(state.faze !== 'cesta' || !pos.hrac) return;
+    let best = null;
+    const consider = (d, action, label) => { if(d <= NEAR && (!best || d < best.d)) best = { d: d, action: action, label: label }; };
+    PLACES[state.misto].dvere.forEach(door => {
+      consider(distance(pos.hrac, { x: door.x, y: FLOOR.y1 }), () => enter(door.kam), '🚪 ' + PLACES[door.kam].nazev);
+    });
+    const npc = PLACES[state.misto].npc;
+    if(npc) consider(distance(pos.hrac, npc), () => talk(npc.id), '💬 ' + CHARS[npc.id].jmeno);
+    const goal = target();
+    // dítě, ke kterému děj vede, má přednost před dveřmi i dospělým
+    if(goal && KIDS.indexOf(goal.actor) !== -1 && actorEls[goal.actor] && distance(pos.hrac, kids[goal.actor]) <= NEAR){
+      best = { action: () => talk(goal.actor), label: '💬 ' + CHARS[goal.actor].jmeno };
+    }
+    if(!best) return;
+    nearAction = best.action;
+    actionBtn.textContent = best.label;
+    actionBtn.hidden = false;
+  }
+
+  function toast(text){
+    clearTimeout(toastTimer);
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
+  }
+
+  function enter(place){
+    if(state.faze !== 'cesta') return;
+    const from = state.misto;
+    state.misto = place;
+    saveState(state);
+    buildPlace(from);
+    render();
+    showNearAction();
+  }
+
+  function talk(id){
+    if(state.faze !== 'cesta') return;
+    const scene = currentScene();
+    if(scene && scene.misto === state.misto && scene.kdo === id){
+      beginScene(state, scene);
+      gatherKids(scene);
+      commit();
+      nextBtn.focus();
+    } else {
+      toast(CHARS[id].jmeno + ': ' + pick(IDLE[id], state.scena + state.hvezdy));
+    }
+  }
+
+  function onDoor(door){
+    walkTo(door.x, FLOOR.y1 + 2, () => enter(door.kam));
+  }
+
+  function onActor(id){
+    const kid = KIDS.indexOf(id) !== -1;
+    const at = kid ? kids[id] : pos[id];
+    walkTo(at.x + (kid ? 13 : 31), at.y + (kid ? 2 : 4), () => {
+      if(kid && Date.now() < kids[id].moveUntil) onActor(id);   // dítě mezitím šlo dál, dojdi za ním
+      else talk(id);
+    });
+  }
+
+  function setSpeaking(replies){
+    Object.keys(actorEls).forEach(id => {
+      actorEls[id].classList.remove('speaking');
+      if(id !== 'hrac') setFigure(actorEls[id].querySelector('.figure'), id, 'neutralni', false);
+    });
+    (replies || []).forEach(reply => {
+      const node = actorEls[reply.id];
+      if(!node) return;
+      node.classList.add('speaking');
+      setFigure(node.querySelector('.figure'), reply.id, reply.nalada, false);
+      setBadge(node, MOODS[reply.nalada] || '', false);
+    });
+    renderMarkers();
+  }
+
+  function showSpeaker(id, text, mood){
+    const narrator = !Object.prototype.hasOwnProperty.call(CHARS, id);
+    el('speaker').classList.toggle('narrator', narrator);
+    el('speaker-portrait').hidden = narrator;
+    el('speaker-name').textContent = narrator ? '' : CHARS[id].jmeno;
+    el('speaker-text').textContent = text;
+    if(!narrator) setFigure(el('speaker-portrait'), id, mood, true);
+  }
+
+  function showMates(replies){
+    matesEl.textContent = '';
+    replies.forEach(reply => {
+      const row = document.createElement('div');
+      row.className = 'line';
+      row.dataset.mate = reply.id;
+      const portrait = document.createElement('div');
+      portrait.className = 'portrait';
+      setFigure(portrait, reply.id, reply.nalada, true);
+      const body = document.createElement('div');
+      const who = document.createElement('div');
+      who.className = 'who';
+      who.textContent = CHARS[reply.id].jmeno + (MOODS[reply.nalada] ? ' ' + MOODS[reply.nalada] : '');
+      const say = document.createElement('p');
+      say.className = 'say';
+      say.textContent = reply.text;
+      body.append(who, say);
+      row.append(portrait, body);
+      matesEl.appendChild(row);
+    });
+    matesEl.hidden = replies.length === 0;
+  }
+
+  // Repliky k úloze: mluvčí nahoře, Lili a Tom pod ním. Neznámé nebo vadné položky se přeskočí.
+  function showReplies(replies, scene){
+    const list = (Array.isArray(replies) ? replies : []).filter(r => r && typeof r.text === 'string');
+    const main = list.filter(r => r.kdo === 'mluvci' || r.kdo === 'vypravec')[0];
+    const mates = list.filter(r => KIDS.indexOf(r.kdo) !== -1 && r.kdo !== scene.kdo)
+      .map(r => ({ id: r.kdo, text: r.text, nalada: r.nalada }));
+    if(main) showSpeaker(main.kdo === 'mluvci' ? scene.kdo : 'vypravec', main.text, main.nalada);
+    else showSpeaker('vypravec', '', 'neutralni');
+    showMates(mates);
+    const speaking = mates.slice();
+    if(main && main.kdo === 'mluvci') speaking.push({ id: scene.kdo, nalada: main.nalada });
+    setSpeaking(speaking);
+  }
+
+  function renderChoices(task, open){
+    choicesEl.textContent = '';
+    const options = [task.spravne].concat(task.spatne)
+      .sort((a, b) => a.localeCompare(b, 'cs', { numeric: true }));
+    options.forEach(option => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice';
+      btn.textContent = option;
+      const tried = state.zkousene.indexOf(normalize(option)) !== -1;
+      if(tried) btn.classList.add('wrong');
+      if(!open && isCorrect(task, option)) btn.classList.add('correct');
+      btn.disabled = !open || tried;
+      btn.addEventListener('click', () => submit(option));
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function renderFeedback(scene){
+    const result = state.vysledky[scene.id];
+    feedbackEl.className = '';
+    if(state.faze === 'zaver' && result && result.ok){
+      feedbackEl.textContent = '✅ Správně! ' + (result.hvezdy ? '+' + '⭐'.repeat(result.hvezdy) : '');
+      feedbackEl.classList.add('good');
+    } else if(state.faze === 'zaver'){
+      feedbackEl.textContent = 'Správná odpověď: ' + scene.uloha.spravne;
+      feedbackEl.classList.add('bad');
+    } else if(state.zkousene.length > 0 && state.odpoved){
+      feedbackEl.textContent = '❌ „' + state.odpoved + '“ není správně. Zkus to znovu.';
+      feedbackEl.classList.add('bad');
+    } else {
+      feedbackEl.textContent = '';
+    }
+  }
+
+  function renderTask(scene){
+    const task = scene.uloha;
+    const open = state.faze === 'uloha';
+    el('task-meta').textContent = (task.predmet || 'Úloha') + ' · pokus ' + Math.min(state.pokusy + (open ? 1 : 0), MAX_TRIES) + ' ze ' + MAX_TRIES;
+    el('task-text').textContent = task.zadani;
+    const isChoice = task.typ === 'vyber';
+    choicesEl.hidden = !isChoice;
+    textForm.hidden = isChoice || !open;
+    if(isChoice) renderChoices(task, open);
+    renderFeedback(scene);
+  }
+
+  function renderDialog(){
+    const scene = currentScene();
+    const open = !!scene && (state.faze === 'uvod' || state.faze === 'uloha' || state.faze === 'zaver');
+    dialogEl.hidden = !open;
+    if(!open){ setSpeaking([]); return; }
+    const inTask = state.faze === 'uloha' || (state.faze === 'zaver' && state.krok === 0);
+    taskEl.hidden = !inTask;
+    hintBtn.hidden = state.faze !== 'uloha';
+    hintBtn.disabled = !scene.uloha.napoveda;
+    nextBtn.hidden = state.faze === 'uloha';
+    const token = ++renderToken;
+    if(inTask){
+      renderTask(scene);
+      // Repliky přicházejí asynchronně; odpověď na starší tah se zahodí.
+      replySource.tah(turnContext(state, scene))
+        .then(replies => { if(token === renderToken) showReplies(replies, scene); })
+        .catch(() => { if(token === renderToken) showReplies([], scene); });
+      return;
+    }
+    const lines = state.faze === 'uvod' ? scene.uvod : scene.zaver;
+    const line = lines[state.faze === 'uvod' ? state.krok : state.krok - 1] || { kdo: 'vypravec', text: '' };
+    showSpeaker(line.kdo, line.text, 'neutralni');
+    showMates([]);
+    setSpeaking(line.kdo === 'vypravec' ? [] : [{ id: line.kdo, nalada: 'neutralni' }]);
+  }
+
+  function chapterStars(chapter){
+    return chapter.sceny.reduce((sum, s) => sum + ((state.vysledky[s.id] || {}).hvezdy || 0), 0);
+  }
+
+  function renderCard(){
+    const card = el('card');
+    const chapter = chapters[state.kap];
+    const show = state.faze === 'titul' || state.faze === 'konecKapitoly' || state.faze === 'konec';
+    card.hidden = !show;
+    if(!show) return;
+    if(state.faze === 'titul'){
+      el('card-title').textContent = 'Kapitola ' + (state.kap + 1) + ' · ' + chapter.nazev;
+      el('card-text').textContent = chapter.uvod;
+      el('card-btn').textContent = '▶ Jdeme na to';
+    } else if(state.faze === 'konecKapitoly'){
+      el('card-title').textContent = 'Konec kapitoly ' + (state.kap + 1);
+      el('card-text').textContent = chapter.konec + ' V téhle kapitole máš ⭐ ' + chapterStars(chapter) + ' z ' + (chapter.sceny.length * STARS[0]) + '.';
+      el('card-btn').textContent = state.kap + 1 >= chapters.length ? 'Dál ▸' : 'Další kapitola ▸';
+    } else {
+      const total = chapters.reduce((sum, c) => sum + c.sceny.length * STARS[0], 0);
+      el('card-title').textContent = 'Pokračování příště';
+      el('card-text').textContent = 'Prošel jsi všechny kapitoly, které jsou zatím hotové. Celkem máš ⭐ ' + state.hvezdy + ' z ' + total + '.';
+      el('card-btn').textContent = '🔄 Hrát znovu od začátku';
+    }
+  }
+
+  function render(){
+    const chapter = chapters[state.kap];
+    const scene = currentScene();
+    if(shownPlace !== state.misto) buildPlace('');
+    el('hud-chapter').textContent = chapter ? 'Kapitola ' + (state.kap + 1) : 'Konec';
+    el('hud-place').textContent = PLACES[state.misto].nazev;
+    el('hud-stars').textContent = state.hvezdy;
+    el('objective').textContent = state.faze === 'cesta' && scene ? '➜ ' + scene.cil
+      : scene && (state.faze === 'uvod' || state.faze === 'uloha' || state.faze === 'zaver') ? '💬 ' + CHARS[scene.kdo].jmeno + ' · ' + PLACES[scene.misto].nazev
+      : chapter ? '📖 ' + chapter.nazev : '📖 Pokračování příště';
+    if(state.faze !== 'cesta') hideAction();
+    renderCard();
+    renderDialog();
+    renderMarkers();
+  }
+
+  function commit(){
+    saveState(state);
+    render();
+  }
+
+  function submit(value){
+    const scene = currentScene();
+    if(state.faze !== 'uloha' || !scene || normalize(value) === '') return;
+    answer(state, scene, value);
+    textInput.value = '';
+    commit();
+    if(state.faze !== 'uloha') nextBtn.focus();
+    else if(!textForm.hidden) textInput.focus();
+    else {
+      const nextChoice = choicesEl.querySelector('button:not(:disabled)');
+      if(nextChoice) nextChoice.focus();
+    }
+  }
+
+  function restart(){
+    state = newState(chapters);
+    shownPlace = '';
+    resetKids();
+    commit();
+  }
+
+  textForm.addEventListener('submit', e => { e.preventDefault(); submit(textInput.value); });
+  hintBtn.addEventListener('click', () => { askHint(state); commit(); });
+  nextBtn.addEventListener('click', () => {
+    const before = state.faze;
+    advance(state, currentScene(), chapters[state.kap]);
+    commit();
+    if(state.faze === 'cesta' && before !== 'cesta') showNearAction();
+    else if(state.faze === 'uloha' && !textForm.hidden) textInput.focus();
+    else if(state.faze === 'konecKapitoly') el('card-btn').focus();
+  });
+  el('card-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    if(state.faze === 'konec'){ restart(); return; }
+    passCard(state, chapters);
+    commit();
+    showNearAction();
+  });
+  actionBtn.addEventListener('click', e => { e.stopPropagation(); if(nearAction) nearAction(); });
+  el('reset-link').addEventListener('click', e => {
+    e.preventDefault();
+    if(confirm('Opravdu začít od začátku? Hvězdičky a postup se smažou.')) restart();
+  });
+
+  // Chůze kliknutím nebo dotykem na podlahu.
+  stageEl.addEventListener('click', e => {
+    if(state.faze !== 'cesta') return;
+    const box = stageEl.getBoundingClientRect();
+    walkTo((e.clientX - box.left) / box.width * 100, (e.clientY - box.top) / box.height * 100);
+  });
+
+  // Chůze šipkami; mezerník nebo Enter spustí nabídnutou akci.
+  const STEPS = { ArrowLeft: [-7, 0], ArrowRight: [7, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] };
+  document.addEventListener('keydown', e => {
+    if(state.faze !== 'cesta' || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if(STEPS[e.key] && tag !== 'INPUT'){
+      e.preventDefault();
+      walkTo(pos.hrac.x + STEPS[e.key][0], pos.hrac.y + STEPS[e.key][1]);
+    } else if((e.key === ' ' || e.key === 'Enter') && nearAction && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT'){
+      e.preventDefault();
+      nearAction();
+    }
+  });
+
+  if(storyError){
+    el('objective').textContent = 'Příběh se nepodařilo načíst. Zkontroluj JSON s příběhem.';
+    stageEl.hidden = true;
+  } else {
+    resetKids();
+    render();
+    showNearAction();
+    setInterval(kidTick, 300);
+  }
+})();
+</script>
+</body>
+</html>
