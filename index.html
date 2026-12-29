@@ -231,32 +231,25 @@
       <span class="doodle controller-icon" id="headerController"></span>
 
       <h1 class="title">Play <span class="amp">&amp;</span> Have Fun</h1>
-      <p class="subtitle" id="gamesInfo">Tady budou informace o hrách</p>
+      <p class="subtitle" id="gamesInfo">Hraj, užij si to a prožij dobrodružství</p>
       <div class="underline"></div>
     </header>
 
     <main>
       <div class="grid" id="gameGrid">
-        <!-- 9 game placeholders — hry a obrázky doplníme později -->
       </div>
     </main>
 
-    <footer>Hry se brzy objeví tady! 🎮</footer>
+    <footer>Další hry se brzy objeví! 🎮</footer>
   </div>
 
   <script>
-    // Zatím jen 9 prázdných placeholderů pro budoucí HTML5 hry.
-    // Každou hru později stačí doplnit do pole "games" níže.
+    // Only games that exist are listed; add a new game here once its file is in games/.
     const games = [
       { name: "Sestřička v nemocnici", file: "games/sestricka-nemocnice-rpg.html", icon: "💉" },
       { name: "Kawaii Polévková Kuchyňka", file: "games/kawaii-polevka.html", icon: "🍲" },
       { name: "Mixér Šílenec", file: "games/mixer_hra.html", icon: "🥤" },
       { name: "Škola", file: "games/skola.html", icon: "🏫" },
-      { name: "Hra 5" },
-      { name: "Hra 6" },
-      { name: "Hra 7" },
-      { name: "Hra 8" },
-      { name: "Hra 9" },
     ];
 
     const grid = document.getElementById('gameGrid');
@@ -288,22 +281,12 @@
     games.forEach((game) => {
       const card = document.createElement('div');
       card.className = 'card';
-
-      if (game.file) {
-        card.innerHTML = `
-          <div class="thumb thumb-ready">${game.icon || '🎮'}</div>
-          <div class="card-label">${game.name}</div>
-          <div class="card-sub">Klikni a hraj!</div>
-          <a class="play-btn play-btn-ready" href="${game.file}" target="_blank" rel="noopener">Hrát</a>
-        `;
-      } else {
-        card.innerHTML = `
-          <div class="thumb">${kawaiiController}</div>
-          <div class="card-label">${game.name}</div>
-          <div class="card-sub">Obrázek a hra budou doplněny</div>
-          <button class="play-btn" disabled>Připravuje se</button>
-        `;
-      }
+      card.innerHTML = `
+        <div class="thumb thumb-ready">${game.icon || '🎮'}</div>
+        <div class="card-label">${game.name}</div>
+        <div class="card-sub">Klikni a hraj!</div>
+        <a class="play-btn play-btn-ready" href="${game.file}">Hrát</a>
+      `;
 
       grid.appendChild(card);
     });

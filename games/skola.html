@@ -34,6 +34,8 @@
 
   /* ---------- HUD ---------- */
   #hud { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 8px 14px; }
+  .hud-title { display: flex; align-items: center; gap: 10px; }
+  #hud .home-btn { position: static; }
   #hud h1 { margin: 0; font-size: 1.15em; color: var(--green-deep); }
   #hud .info { display: flex; gap: 14px; font-weight: 700; flex-wrap: wrap; }
   #objective { margin: 10px 0; padding: 8px 14px; background: var(--yellow); font-weight: 700; min-height: 2.6em; display: flex; align-items: center; }
@@ -120,12 +122,33 @@
   footer { margin-top: 14px; font-size: .8em; opacity: .75; text-align: center; }
   footer a { color: var(--green-deep); }
   @media (prefers-reduced-motion: reduce) { .actor svg, .actor img, .badge.mark { animation: none !important; } }
+
+  /* Home button: the same block is in every game (each game is a single HTML file). */
+  .home-btn{
+    position:absolute; top:10px; left:10px; z-index:1000;
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 14px; border-radius:999px;
+    background:#FFFFFF; color:#3E6B4F; border:2px solid #3E6B4F;
+    box-shadow:3px 3px 0 rgba(0,0,0,.25);
+    font:800 15px/1.2 'Nunito','Segoe UI',system-ui,sans-serif;
+    text-decoration:none; white-space:nowrap;
+  }
+  .home-btn:hover{ transform:translateY(-2px); }
+  /* Dark ring with a white halo: visible on the light and the dark game backgrounds. */
+  .home-btn:focus-visible{ outline:3px solid #2B3A2E; outline-offset:2px; box-shadow:0 0 0 7px #FFFFFF; }
+  @media (max-width:700px){
+    .home-btn{ padding:6px 10px; }
+    .home-btn-label{ display:none; }
+  }
 </style>
 </head>
 <body>
 <div id="game">
   <header id="hud" class="comic">
-    <h1>🏫 Škola</h1>
+    <div class="hud-title">
+      <a class="home-btn" href="../index.html" aria-label="Domů – zpět na úvodní stránku"><span aria-hidden="true">🏠</span><span class="home-btn-label">Domů</span></a>
+      <h1>🏫 Škola</h1>
+    </div>
     <div class="info">
       <span id="hud-chapter"></span>
       <span>📍 <span id="hud-place"></span></span>

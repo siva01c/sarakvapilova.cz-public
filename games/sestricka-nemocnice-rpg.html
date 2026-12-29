@@ -13,6 +13,9 @@
     color:#eaf6ff; overflow:hidden; touch-action:none; user-select:none;
   }
   #wrap { display:flex; flex-direction:column; align-items:center; height:100%; padding:6px; gap:4px; }
+  /* The home button sits beside the title here: a corner button would cover the HP bar. */
+  .title-row { display:flex; align-items:center; gap:8px; }
+  #wrap .home-btn { position:static; padding:3px 10px; font-size:13px; }
   h1 { margin:2px 0; font-size:clamp(15px,3.6vw,22px); letter-spacing:.5px; color:#bff0ff;
        text-shadow:0 0 10px rgba(120,220,255,.6); }
 
@@ -70,11 +73,32 @@
     #dpad { display:none; }                 /* keyboard replaces the pad ... */
     #ctrls { justify-content:center; }      /* ... but the syringe button stays */
   }
+
+  /* Home button: the same block is in every game (each game is a single HTML file). */
+  .home-btn{
+    position:absolute; top:10px; left:10px; z-index:1000;
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 14px; border-radius:999px;
+    background:#FFFFFF; color:#3E6B4F; border:2px solid #3E6B4F;
+    box-shadow:3px 3px 0 rgba(0,0,0,.25);
+    font:800 15px/1.2 'Nunito','Segoe UI',system-ui,sans-serif;
+    text-decoration:none; white-space:nowrap;
+  }
+  .home-btn:hover{ transform:translateY(-2px); }
+  /* Dark ring with a white halo: visible on the light and the dark game backgrounds. */
+  .home-btn:focus-visible{ outline:3px solid #2B3A2E; outline-offset:2px; box-shadow:0 0 0 7px #FFFFFF; }
+  @media (max-width:700px){
+    .home-btn{ padding:6px 10px; }
+    .home-btn-label{ display:none; }
+  }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <h1>🏥 Sestřička v nemocnici — RPG</h1>
+  <div class="title-row">
+    <a class="home-btn" href="../index.html" aria-label="Domů – zpět na úvodní stránku"><span aria-hidden="true">🏠</span><span class="home-btn-label">Domů</span></a>
+    <h1>🏥 Sestřička v nemocnici — RPG</h1>
+  </div>
 
   <div id="hud">
     <div class="bars">
@@ -290,6 +314,7 @@ let stepQueue = null;
 function setDir(x,y){ stepQueue = {x,y}; nurse.want={x,y}; }
 addEventListener('keydown', e=>{
   const k=e.key.toLowerCase();
+  if(k==='enter' && e.target.closest?.('a[href]')) return;  // a focused link (home button) keeps Enter
   if(k==='arrowup'||k==='w'){ setDir(0,-1); e.preventDefault(); }
   else if(k==='arrowdown'||k==='s'){ setDir(0,1); e.preventDefault(); }
   else if(k==='arrowleft'||k==='a'){ setDir(-1,0); e.preventDefault(); }
